@@ -34,7 +34,7 @@
          {bg:"linear-gradient(135deg,#ffe9f4,#ffc2de)",tag:"Detalle"}]},
 ------------------------------------------ */
 
-const WHATSAPP_NUMERO = "521234567890"; // ← TU NÚMERO (código país + número, sin + ni espacios)
+const WHATSAPP_NUMERO = "34684788438"; // ← TU NÚMERO (código país + número, sin + ni espacios)
 
 const BADGES = {
   nuevo:     {texto:'✨ Nuevo',       cls:'nuevo'},
@@ -59,7 +59,7 @@ const productos = [
  {id:99, cat:'pers', nombre:"Llavero MD3", desc:"Descripción corta aquí.",
    precio:9.99, emoji:"🎁", badge:'nuevo',
    imgs:[{img:"/img_productos/llavero1.jpg",tag:"Frente"},
-         {bg:"linear-gradient(135deg,#ffe9f4,#ffc2de)",tag:"Detalle"}]},
+         {img:"/img_productos/llavero2.jpg",tag:"Detalle"}]},
 
   {id:1,  cat:'pers', nombre:"Taza personalizada 11 oz", desc:"Selecciona tu diseño favorito para personalizarla.", precio:10, emoji:"☕", badge:'vendido',
    imgs:[{bg:"linear-gradient(135deg,#ffd9ec,#ff9ecb)",tag:"Frente"},{bg:"linear-gradient(135deg,#ffe9f4,#ffc2de)",tag:"Lateral"},{bg:"linear-gradient(135deg,#fff0f8,#ffd6ea)",tag:"Detalle"}]},
