@@ -1,40 +1,43 @@
 /* ============================================================================
    PRODUCTOS — CoralPrint
    ----------------------------------------------------------------------------
-   👋 ¡Hola! Este es el ÚNICO archivo que necesitas tocar para gestionar tu
-   catálogo. No requiere saber programar: solo copia, pega y edita.
+   👋 Este es el ÚNICO archivo que necesitas tocar para gestionar tu catálogo.
 
    📌 CÓMO AGREGAR UN PRODUCTO NUEVO:
    1. Copia el bloque de ejemplo de abajo (desde { hasta },)
-   2. Pégalo al final de la lista, ANTES del ];
-   3. Cambia los datos (nombre, precio, categoría, etc.)
-   4. ¡Listo! La web se actualiza sola.
+   2. Pégalo ANTES del ]; final
+   3. Cambia los datos y ¡listo! La web se actualiza sola.
 
-   📌 CÓMO EDITAR UN PRODUCTO:
-   - nombre : lo que se muestra en la tarjeta
-   - precio : número, usa punto para decimales (ej: 9.50)
-   - cat    : categoría → 'pers' (Personalizados) | 'prod' (Productos) | 'imp' (Impresiones)
-   - badge  : etiqueta  → 'nuevo' | 'vendido' | 'oferta' | 'exclusivo' | null (sin etiqueta)
-   - emoji  : ícono que se muestra (puedes cambiarlo por cualquiera: 🎁 👑 ⚽ 🎂 ...)
+   📌 CAMPOS DE CADA PRODUCTO:
+   - nombre : nombre que se muestra en la tarjeta
+   - precio : número con punto decimal (ej: 9.50). Es el PRECIO ORIGINAL.
+   - descuento : PORCENTAJE de descuento (ej: 20 = 20% dto).
+                 La web calcula el precio final, lo tacha y muestra el -20%.
+                 Pon 0 o quita el campo si no tiene descuento.
+   - cat    : 'pers' (Personalizados) | 'prod' (Productos) | 'imp' (Impresiones)
+   - badge  : 'nuevo' | 'vendido' | 'oferta' | 'exclusivo' | null
+   - emoji  : ícono de la tarjeta
    - desc   : descripción corta
-   - imgs   : imágenes del carrusel. Cada imagen tiene un color de fondo y una
-              etiqueta. Cuando tengas FOTOS REALES, reemplaza bg por la ruta:
+   - imgs   : imágenes del carrusel. Con fotos reales usa:
               {img:"fotos/mug1.jpg", tag:"Frente"}
 
-   ⚠️ IMPORTANTE:
-   - No borres las comillas, comas ni llaves { }
-   - El último producto NO lleva coma final
-   - El id debe ser único (no repetir números)
+   ⚠️ No borres comas, comillas ni llaves { }. El último producto NO lleva coma.
 ============================================================================ */
 
-/* ---------- EJEMPLO PARA COPIAR ----------
+/* ---------- CONFIGURACIÓN GENERAL ---------- */
+const WHATSAPP_NUMERO = "521234567890"; // ← TU NÚMERO (código país + número, sin + ni espacios)
+
+const REDES = {
+  facebook: "https://www.facebook.com/tucoralprint",   // ← tu página de Facebook
+  tiktok:   "https://www.tiktok.com/@tucoralprint",    // ← tu cuenta de TikTok
+};
+
+/* ---------- EJEMPLO PARA COPIAR (con descuento del 15%) ----------
   {id:99, cat:'pers', nombre:"Nuevo Producto", desc:"Descripción corta aquí.",
-   precio:9.99, emoji:"🎁", badge:'nuevo',
+   precio:9.99, descuento:15, emoji:"🎁", badge:'oferta',
    imgs:[{bg:"linear-gradient(135deg,#ffd9ec,#ff9ecb)",tag:"Frente"},
          {bg:"linear-gradient(135deg,#ffe9f4,#ffc2de)",tag:"Detalle"}]},
------------------------------------------- */
-
-const WHATSAPP_NUMERO = "34684788438"; // ← TU NÚMERO (código país + número, sin + ni espacios)
+-------------------------------------------------------------------- */
 
 const BADGES = {
   nuevo:     {texto:'✨ Nuevo',       cls:'nuevo'},
@@ -44,35 +47,23 @@ const BADGES = {
 };
 
 const INFO_CATS = {
-  pers:{titulo:'✏️ Personalizados', sub:'Artículos que personalizas con tu foto o diseño',
-         hero:'Productos personalizados con tus diseños en colores reales. Haz clic en cualquier imagen para verla grande.'},
-  prod:{titulo:'📦 Productos', sub:'Artículos de catálogo listos para regalar o usar',
-         hero:'Productos de catálogo con diseños exclusivos CoralPrint. Haz clic en cualquier imagen para verla grande.'},
-  imp: {titulo:'🖨️ Impresiones', sub:'Impresión fotográfica profesional desde 10×15 hasta A3, restauración y carnets',
-         hero:'Impresión profesional de fotos desde 10×15 hasta A3, restauración de fotos antiguas y carnets para pasaporte y visado.'},
+  pers:{titulo:'✏️ Personalizados', sub:'Artículos que personalizas con tu foto o diseño'},
+  prod:{titulo:'📦 Productos', sub:'Artículos de catálogo listos para regalar o usar'},
+  imp: {titulo:'🖨️ Impresiones', sub:'Impresión fotográfica profesional desde 10×15 hasta A3, restauración y carnets'},
 };
 
 const productos = [
 
   /* ═══════════════ PERSONALIZADOS (cat:'pers') ═══════════════ */
-
- {id:99, cat:'pers', nombre:"Llavero MD3", desc:"Descripción corta aquí.",
-   precio:9.99, emoji:"🎁", badge:'nuevo',
-   imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
-         {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
-
-  {id:1,  cat:'pers', nombre:"Taza personalizada 11 oz", desc:"Selecciona tu diseño favorito para personalizarla.", precio:10, emoji:"☕", badge:'vendido',
+  {id:1,  cat:'pers', nombre:"Mug Mágico 11 oz", desc:"Mug blanco que revela tu diseño con líquido caliente.", precio:5.99, emoji:"☕", badge:'vendido',
    imgs:[{bg:"linear-gradient(135deg,#ffd9ec,#ff9ecb)",tag:"Frente"},{bg:"linear-gradient(135deg,#ffe9f4,#ffc2de)",tag:"Lateral"},{bg:"linear-gradient(135deg,#fff0f8,#ffd6ea)",tag:"Detalle"}]},
-
-   
-
   {id:2,  cat:'pers', nombre:"Camiseta Sublimada", desc:"100% poliéster, colores vibrantes que no se desgastan.", precio:9.50, emoji:"👕", badge:'nuevo',
    imgs:[{bg:"linear-gradient(135deg,#dbe9ff,#9ec5ff)",tag:"Frente"},{bg:"linear-gradient(135deg,#e8f1ff,#bcd6ff)",tag:"Espalda"},{bg:"linear-gradient(135deg,#f0f6ff,#cfe2ff)",tag:"Detalle"}]},
   {id:3,  cat:'pers', nombre:"Termo Acero 750 ml", desc:"Acero inoxidable con sublimación de alta definición.", precio:12.00, emoji:"🥤", badge:'vendido',
    imgs:[{bg:"linear-gradient(135deg,#d2fff2,#8ce8cf)",tag:"Frente"},{bg:"linear-gradient(135deg,#e0fff6,#a8efd8)",tag:"Tapa"},{bg:"linear-gradient(135deg,#ecfffa,#c5f5e6)",tag:"Detalle"}]},
   {id:4,  cat:'pers', nombre:"Cojín Personalizado", desc:"Cojín suave 40x40 cm con tu foto o frase favorita.", precio:8.75, emoji:"🛋️", badge:null,
    imgs:[{bg:"linear-gradient(135deg,#fff3c9,#ffe08a)",tag:"Frente"},{bg:"linear-gradient(135deg,#fff8e0,#ffedb3)",tag:"Reverso"},{bg:"linear-gradient(135deg,#fffbe9,#fff3cd)",tag:"Textura"}]},
-  {id:6,  cat:'pers', nombre:"Case de Celular", desc:"Funda resistente con tu diseño, todos los modelos.", precio:4.99, emoji:"📱", badge:'oferta',
+  {id:6,  cat:'pers', nombre:"Case de Celular", desc:"Funda resistente con tu diseño, todos los modelos.", precio:5.99, descuento:15, emoji:"📱", badge:'oferta',
    imgs:[{bg:"linear-gradient(135deg,#ffe0d1,#ffb59e)",tag:"Frente"},{bg:"linear-gradient(135deg,#ffeade,#ffc9b5)",tag:"Perfil"},{bg:"linear-gradient(135deg,#fff1ea,#ffd9cc)",tag:"Cámara"}]},
   {id:7,  cat:'pers', nombre:"Llavero Acrílico", desc:"Llavero doble cara con forma personalizada.", precio:2.50, emoji:"🔑", badge:null,
    imgs:[{bg:"linear-gradient(135deg,#d6f6ff,#9ee8ff)",tag:"Frente"},{bg:"linear-gradient(135deg,#e4f9ff,#b5edff)",tag:"Reverso"},{bg:"linear-gradient(135deg,#f0fcff,#cdf3ff)",tag:"Brillo"}]},
@@ -90,7 +81,7 @@ const productos = [
    imgs:[{bg:"linear-gradient(135deg,#e2ffe8,#a9f5c0)",tag:"Vista"},{bg:"linear-gradient(135deg,#edfff2,#c2f7d4)",tag:"Base"},{bg:"linear-gradient(135deg,#f4fff7,#d5fae2)",tag:"Borde"}]},
   {id:11, cat:'prod', nombre:"Botella Deportiva Pro", desc:"Botella 600 ml con tapa deportiva, colores de catálogo.", precio:7.99, emoji:"🏺", badge:null,
    imgs:[{bg:"linear-gradient(135deg,#dce7ff,#b3ccff)",tag:"Frente"},{bg:"linear-gradient(135deg,#e9efff,#c9d9ff)",tag:"Tapa"},{bg:"linear-gradient(135deg,#f2f6ff,#dbe6ff)",tag:"Base"}]},
-  {id:13, cat:'prod', nombre:"Taza Blanca Clásica", desc:"Taza cerámica 11 oz con diseños de temporada.", precio:4.50, emoji:"🍵", badge:'oferta',
+  {id:13, cat:'prod', nombre:"Taza Blanca Clásica", desc:"Taza cerámica 11 oz con diseños de temporada.", precio:5.50, descuento:20, emoji:"🍵", badge:'oferta',
    imgs:[{bg:"linear-gradient(135deg,#ffe9e0,#ffc9b8)",tag:"Frente"},{bg:"linear-gradient(135deg,#fff1ea,#ffd9ce)",tag:"Asa"},{bg:"linear-gradient(135deg,#fff8f4,#ffe4db)",tag:"Base"}]},
   {id:14, cat:'prod', nombre:"Gorra Sublimada", desc:"Gorra con frente personalizado, ajuste universal.", precio:6.50, emoji:"🧢", badge:null,
    imgs:[{bg:"linear-gradient(135deg,#e0f4ff,#a8dcff)",tag:"Frente"},{bg:"linear-gradient(135deg,#ecf8ff,#c3e6ff)",tag:"Perfil"},{bg:"linear-gradient(135deg,#f4fbff,#d6eeff)",tag:"Ajuste"}]},

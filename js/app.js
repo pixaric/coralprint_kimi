@@ -1,23 +1,38 @@
 /* ============================================================================
    LÓGICA DE LA TIENDA — CoralPrint
-   Este archivo maneja: render de productos, carruseles, lightbox,
-   filtros, carrito y envío por WhatsApp.
+   Maneja: render de productos, carruseles, lightbox, carrito,
+   descuentos, cantidades, soporte WhatsApp y botón volver arriba.
    Normalmente NO necesitas editar nada aquí.
+   💶 Moneda: euros (€)
 ============================================================================ */
 
-const grid = document.getElementById('grid');
+const gridContainer = document.getElementById('secciones');
 const overlay = document.getElementById('overlay');
 const itemsEl = document.getElementById('items');
 const totalEl = document.getElementById('total');
 const contadorEl = document.getElementById('contador');
 const toastEl = document.getElementById('toast');
-const subtitulo = document.getElementById('subtitulo');
-const tituloSeccion = document.getElementById('tituloSeccion');
-const heroTexto = document.getElementById('heroTexto');
 const lightbox = document.getElementById('lightbox');
 const lbCarousel = document.getElementById('lbCarousel');
 const nombreInput = document.getElementById('nombreCliente');
+const btnTop = document.getElementById('btn-top');
 let carrito = [];
+
+/* ---------- PRECIO FINAL (con descuento) ---------- */
+function precioFinal(p){
+  return p.descuento ? +(p.precio * (1 - p.descuento/100)).toFixed(2) : p.precio;
+}
+function fmt(precio){ return '€' + precio.toFixed(2); }
+
+/* HTML del bloque de precio: final grande + tachado + % si aplica */
+function htmlPrecios(p){
+  let h = `<span class="precio">${fmt(precioFinal(p))} <small>EUR</small></span>`;
+  if(p.descuento){
+    h += `<span class="precio-old">${fmt(p.precio)}</span>
+          <span class="desc-pct">-${p.descuento}%</span>`;
+  }
+  return h;
+}
 
 /* Soporta imágenes reales: si el slide trae "img" usa <img>, si trae "bg" usa degradado+emoji */
 function slideContenido(p, im){
@@ -37,26 +52,53 @@ function slidesHTML(p, prefix){
     <div class="dots">${p.imgs.map((_,i)=>`<button class="dot ${i===0?'activo':''}" onclick="irSlide(event,'${prefix}-${p.id}',${i})"></button>`).join('')}</div>`;
 }
 
-/* ---------- RENDER DE PRODUCTOS ---------- */
+/* ---------- RENDER: una sección por categoría ---------- */
 function renderProductos(){
-  grid.innerHTML = '';
-  productos.forEach(p=>{
-    const card = document.createElement('div');
-    card.className='card';
-    card.dataset.cat = p.cat;
-    card.innerHTML = `
-      <div class="carousel" id="car-${p.id}" data-cid="car-${p.id}" onclick="abrirLightbox(${p.id})">
-        ${slidesHTML(p,'car')}
-        <span class="zoom-hint">🔍 Clic para ampliar</span>
-      </div>
-      <div class="info">
-        <h3>${p.nombre}</h3>
-        <p class="desc">${p.desc}</p>
-        <div class="precio">$${p.precio.toFixed(2)} <small>USD</small></div>
-        <button class="agregar" onclick="event.stopPropagation();agregar(${p.id}, this)">🛒 Agregar al carrito</button>
-      </div>`;
-    grid.appendChild(card);
+  gridContainer.innerHTML = '';
+  Object.keys(INFO_CATS).forEach(catKey=>{
+    const info = INFO_CATS[catKey];
+    const lista = productos.filter(p=>p.cat===catKey);
+    const sec = document.createElement('section');
+    sec.className = 'seccion';
+    sec.innerHTML = `
+      <h2>${info.titulo}</h2>
+      <p class="sub">${info.sub} — ${lista.length} artículo(s)</p>
+      <div class="grid" data-cat="${catKey}"></div>`;
+    const grid = sec.querySelector('.grid');
+    lista.forEach(p=>{
+      const card = document.createElement('div');
+      card.className='card';
+      card.innerHTML = `
+        <div class="carousel" id="car-${p.id}" data-cid="car-${p.id}" onclick="abrirLightbox(${p.id})">
+          ${slidesHTML(p,'car')}
+          <span class="zoom-hint">🔍 Clic para ampliar</span>
+        </div>
+        <div class="info">
+          <h3>${p.nombre}</h3>
+          <p class="desc">${p.desc}</p>
+          <div class="precios">${htmlPrecios(p)}</div>
+          <div class="fila-qty">
+            <div class="qty-card">
+              <button onclick="event.stopPropagation();ajustarQty(${p.id},-1)">−</button>
+              <b id="qty-${p.id}">1</b>
+              <button onclick="event.stopPropagation();ajustarQty(${p.id},1)">+</button>
+            </div>
+            <button class="agregar" onclick="event.stopPropagation();agregar(${p.id}, this)">🛒 Agregar</button>
+          </div>
+        </div>`;
+      grid.appendChild(card);
+    });
+    gridContainer.appendChild(sec);
   });
+}
+
+/* ---------- CANTIDAD EN TARJETA ---------- */
+function ajustarQty(id, delta){
+  const el = document.getElementById('qty-'+id);
+  let v = parseInt(el.textContent) + delta;
+  if(v < 1) v = 1;
+  if(v > 99) v = 99;
+  el.textContent = v;
 }
 
 /* ---------- CARRUSEL ---------- */
@@ -81,9 +123,9 @@ function abrirLightbox(id){
   lbCarousel.dataset.cid = 'lb-' + id;
   lbCarousel.innerHTML = slidesHTML(p,'lb');
   document.getElementById('lbNombre').textContent = p.emoji + ' ' + p.nombre;
-  document.getElementById('lbPrecio').innerHTML = '$' + p.precio.toFixed(2) + ' <small>USD</small>';
+  document.getElementById('lbPrecio').innerHTML = htmlPrecios(p);
   const btn = document.getElementById('lbAgregar');
-  btn.onclick = ()=> agregar(id, btn);
+  btn.onclick = ()=> agregar(id, btn, 1);
   btn.classList.remove('agregado');
   btn.innerHTML = '🛒 Agregar al carrito';
   lightbox.classList.add('abierto');
@@ -92,29 +134,14 @@ function abrirLightbox(id){
 function cerrarLightbox(){ lightbox.classList.remove('abierto'); document.body.style.overflow=''; }
 document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ cerrarLightbox(); cerrarCarrito(); } });
 
-/* ---------- FILTROS ---------- */
-function filtrar(f, btn){
-  document.querySelectorAll('.fbtn').forEach(b=>b.classList.remove('activo'));
-  btn.classList.add('activo');
-  let visibles = 0;
-  document.querySelectorAll('.card').forEach(c=>{
-    const mostrar = c.dataset.cat===f;
-    c.classList.toggle('oculto', !mostrar);
-    if(mostrar) visibles++;
-  });
-  const info = INFO_CATS[f];
-  tituloSeccion.textContent = info.titulo;
-  subtitulo.textContent = `${info.sub} — ${visibles} artículo(s)`;
-  heroTexto.textContent = info.hero;
-}
-
 /* ---------- CARRITO ---------- */
-function agregar(id, btn){
+function agregar(id, btn, cantidad){
+  const q = cantidad || parseInt(document.getElementById('qty-'+id)?.textContent) || 1;
   const item = carrito.find(i=>i.id===id);
-  if(item) item.cant++;
-  else carrito.push({...productos.find(p=>p.id===id), cant:1});
+  if(item) item.cant += q;
+  else carrito.push({...productos.find(p=>p.id===id), cant:q});
   actualizar();
-  mostrarToast('✅ Agregado al carrito');
+  mostrarToast(`✅ ${q} × agregado al carrito`);
   if(btn){
     const original = btn.innerHTML;
     btn.classList.add('agregado');
@@ -141,7 +168,7 @@ function actualizar(){
     itemsEl.innerHTML = carrito.map(i=>`
       <div class="item">
         <div class="emoji" style="background:${i.imgs[0].bg||'#eef'}">${i.emoji}</div>
-        <div class="det"><h4>${i.nombre}</h4><span>$${(i.precio*i.cant).toFixed(2)}</span></div>
+        <div class="det"><h4>${i.nombre}</h4><span>${fmt(precioFinal(i)*i.cant)}</span></div>
         <div class="qty">
           <button onclick="cambiarCant(${i.id},-1)">−</button><b>${i.cant}</b>
           <button onclick="cambiarCant(${i.id},1)">+</button>
@@ -149,12 +176,13 @@ function actualizar(){
         <button class="vaciar" onclick="eliminar(${i.id})" title="Quitar">🗑</button>
       </div>`).join('');
   }
-  totalEl.textContent = '$' + carrito.reduce((s,i)=>s+i.precio*i.cant,0).toFixed(2);
+  totalEl.textContent = fmt(carrito.reduce((s,i)=>s+precioFinal(i)*i.cant,0));
 }
 
 function abrirCarrito(){ overlay.classList.add('abierto'); }
 function cerrarCarrito(){ overlay.classList.remove('abierto'); }
 
+/* ---------- ENVÍO DEL PEDIDO POR WHATSAPP ---------- */
 function enviarWhatsApp(){
   if(carrito.length===0){ mostrarToast('⚠️ Tu carrito está vacío'); return; }
   const nombre = nombreInput.value.trim();
@@ -166,13 +194,37 @@ function enviarWhatsApp(){
     return;
   }
   nombreInput.classList.remove('error');
-  const lineas = carrito.map(i=>`• ${i.cant} × ${i.nombre} — $${(i.precio*i.cant).toFixed(2)}`);
-  const total = carrito.reduce((s,i)=>s+i.precio*i.cant,0).toFixed(2);
-  const mensaje = `¡Hola CoralPrint! 👋\nSoy *${nombre}* y quiero hacer este pedido:\n\n${lineas.join('\n')}\n\n💰 Total: $${total}\n\n¿Me confirman disponibilidad? ¡Gracias!`;
+  const lineas = carrito.map(i=>{
+    const pf = precioFinal(i);
+    const dto = i.descuento ? ` (dto. -${i.descuento}%)` : '';
+    return `• ${i.cant} × ${i.nombre}${dto} — ${fmt(pf*i.cant)}`;
+  });
+  const total = carrito.reduce((s,i)=>s+precioFinal(i)*i.cant,0).toFixed(2);
+  const mensaje = `¡Hola CoralPrint! 👋\nSoy *${nombre}* y quiero hacer este pedido:\n\n${lineas.join('\n')}\n\n💰 Total: ${fmt(total)}\n\n¿Me confirman disponibilidad? ¡Gracias!`;
   window.open(`https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(mensaje)}`,'_blank');
 }
 
 nombreInput.addEventListener('keydown', e=>{ if(e.key==='Enter') enviarWhatsApp(); });
+
+/* ---------- WHATSAPP DE SOPORTE / CONSULTA ---------- */
+function abrirSoporte(){
+  const mensaje = encodeURIComponent('¡Hola CoralPrint! 👋 Tengo una consulta:\n\n');
+  window.open(`https://wa.me/${WHATSAPP_NUMERO}?text=${mensaje}`,'_blank');
+}
+
+/* ---------- REDES SOCIALES ---------- */
+function cargarRedes(){
+  const fb = document.getElementById('btn-fb');
+  const tk = document.getElementById('btn-tk');
+  if(fb && REDES.facebook) fb.href = REDES.facebook;
+  if(tk && REDES.tiktok) tk.href = REDES.tiktok;
+}
+
+/* ---------- BOTÓN VOLVER ARRIBA ---------- */
+window.addEventListener('scroll', ()=>{
+  btnTop.classList.toggle('mostrar', window.scrollY > 500);
+});
+function irArriba(){ window.scrollTo({top:0, behavior:'smooth'}); }
 
 /* ---------- TOAST ---------- */
 let toastTimer;
@@ -187,3 +239,4 @@ function mostrarToast(msg, esError=false){
 /* ---------- INICIO ---------- */
 renderProductos();
 actualizar();
+cargarRedes();
