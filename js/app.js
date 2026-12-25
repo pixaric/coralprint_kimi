@@ -1,7 +1,7 @@
 /* ============================================================================
    LÓGICA DE LA TIENDA — CoralPrint
-   Maneja: render de productos, carruseles, lightbox, carrito,
-   descuentos, cantidades, soporte WhatsApp y botón volver arriba.
+   Maneja: render de productos, filtros, carruseles, lightbox, carrito,
+   descuentos, stock, soporte WhatsApp y botón volver arriba.
    Normalmente NO necesitas editar nada aquí.
    💶 Moneda: euros (€)
 ============================================================================ */
@@ -17,12 +17,13 @@ const lbCarousel = document.getElementById('lbCarousel');
 const nombreInput = document.getElementById('nombreCliente');
 const btnTop = document.getElementById('btn-top');
 let carrito = [];
+let categoriaActiva = 'todos';
 
 /* ---------- PRECIO FINAL (con descuento) ---------- */
 function precioFinal(p){
   return p.descuento ? +(p.precio * (1 - p.descuento/100)).toFixed(2) : p.precio;
 }
-function fmt(precio){ return '€' + precio.toFixed(2); }
+function fmt(precio){ return '€' + Number(precio).toFixed(2); }
 
 /* HTML del bloque de precio: final grande + tachado + % si aplica */
 function htmlPrecios(p){
@@ -34,10 +35,17 @@ function htmlPrecios(p){
   return h;
 }
 
+/* Etiqueta de stock junto al precio */
+function htmlStock(p){
+  const s = typeof p.stock === 'number' ? p.stock : 15;
+  const cls = s <= 5 ? 'stock-badge bajo' : 'stock-badge';
+  return `<span class="${cls}">📦 Stock: ${s}</span>`;
+}
+
 /* Soporta imágenes reales: si el slide trae "img" usa <img>, si trae "bg" usa degradado+emoji */
 function slideContenido(p, im){
   return im.img
-    ? `<img src="${im.img}" alt="${p.nombre}" style="width:100%;height:100%;object-fit:cover;">`
+    ? `<img src="${im.img}" alt="${p.nombre}" onerror="this.onerror=null;this.parentNode.innerHTML='<span class=\\'tag\\'>${im.tag}</span>${p.emoji}'" style="width:100%;height:100%;object-fit:cover;">`
     : p.emoji;
 }
 
@@ -52,10 +60,11 @@ function slidesHTML(p, prefix){
     <div class="dots">${p.imgs.map((_,i)=>`<button class="dot ${i===0?'activo':''}" onclick="irSlide(event,'${prefix}-${p.id}',${i})"></button>`).join('')}</div>`;
 }
 
-/* ---------- RENDER: una sección por categoría ---------- */
+/* ---------- RENDER: una sección por categoría (respetando el filtro) ---------- */
 function renderProductos(){
   gridContainer.innerHTML = '';
-  Object.keys(INFO_CATS).forEach(catKey=>{
+  const cats = categoriaActiva === 'todos' ? Object.keys(INFO_CATS) : [categoriaActiva];
+  cats.forEach(catKey=>{
     const info = INFO_CATS[catKey];
     const lista = productos.filter(p=>p.cat===catKey);
     const sec = document.createElement('section');
@@ -76,15 +85,11 @@ function renderProductos(){
         <div class="info">
           <h3>${p.nombre}</h3>
           <p class="desc">${p.desc}</p>
-          <div class="precios">${htmlPrecios(p)}</div>
-          <div class="fila-qty">
-            <div class="qty-card">
-              <button onclick="event.stopPropagation();ajustarQty(${p.id},-1)">−</button>
-              <b id="qty-${p.id}">1</b>
-              <button onclick="event.stopPropagation();ajustarQty(${p.id},1)">+</button>
-            </div>
-            <button class="agregar" onclick="event.stopPropagation();agregar(${p.id}, this)">🛒 Agregar</button>
+          <div class="precios-fila">
+            <div class="precios">${htmlPrecios(p)}</div>
+            ${htmlStock(p)}
           </div>
+          <button class="agregar" onclick="event.stopPropagation();agregar(${p.id}, this, 1)">🛒 Agregar</button>
         </div>`;
       grid.appendChild(card);
     });
@@ -92,24 +97,25 @@ function renderProductos(){
   });
 }
 
-/* ---------- CANTIDAD EN TARJETA ---------- */
-function ajustarQty(id, delta){
-  const el = document.getElementById('qty-'+id);
-  let v = parseInt(el.textContent) + delta;
-  if(v < 1) v = 1;
-  if(v > 99) v = 99;
-  el.textContent = v;
+/* ---------- FILTROS ---------- */
+function filtrarCategoria(cat, btn){
+  categoriaActiva = cat;
+  document.querySelectorAll('.filtro-btn').forEach(b=>b.classList.remove('activo'));
+  if(btn) btn.classList.add('activo');
+  renderProductos();
 }
 
 /* ---------- CARRUSEL ---------- */
-function moverSlide(e, cid, dir){ e.stopPropagation(); cambiarSlide(document.getElementById(cid), dir); }
-function irSlide(e, cid, i){ e.stopPropagation(); activarSlide(document.getElementById(cid), i); }
+function moverSlide(e, cid, dir){ e.stopPropagation(); cambiarSlide(document.querySelector(`[data-cid="${cid}"]`), dir); }
+function irSlide(e, cid, i){ e.stopPropagation(); activarSlide(document.querySelector(`[data-cid="${cid}"]`), i); }
 function cambiarSlide(cont, dir){
+  if(!cont) return;
   const slides = cont.querySelectorAll('.slide');
   let actual = [...slides].findIndex(s=>s.classList.contains('activo'));
   activarSlide(cont, (actual + dir + slides.length) % slides.length);
 }
 function activarSlide(cont, i){
+  if(!cont) return;
   const slides = cont.querySelectorAll('.slide');
   const dots = cont.querySelectorAll('.dot');
   slides.forEach((s,j)=>s.classList.toggle('activo', j===i));
@@ -119,7 +125,6 @@ function activarSlide(cont, i){
 /* ---------- LIGHTBOX ---------- */
 function abrirLightbox(id){
   const p = productos.find(x=>x.id===id);
-  lbCarousel.id = 'lb-' + id;
   lbCarousel.dataset.cid = 'lb-' + id;
   lbCarousel.innerHTML = slidesHTML(p,'lb');
   document.getElementById('lbNombre').textContent = p.emoji + ' ' + p.nombre;
@@ -136,7 +141,7 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ cerrarLightbox()
 
 /* ---------- CARRITO ---------- */
 function agregar(id, btn, cantidad){
-  const q = cantidad || parseInt(document.getElementById('qty-'+id)?.textContent) || 1;
+  const q = cantidad || 1;
   const item = carrito.find(i=>i.id===id);
   if(item) item.cant += q;
   else carrito.push({...productos.find(p=>p.id===id), cant:q});
@@ -165,16 +170,21 @@ function actualizar(){
   if(carrito.length===0){
     itemsEl.innerHTML = '<p class="vacio">🛒 Tu carrito está vacío</p>';
   } else {
-    itemsEl.innerHTML = carrito.map(i=>`
+    itemsEl.innerHTML = carrito.map(i=>{
+      const miniatura = i.imgs[0].img
+        ? `<img src="${i.imgs[0].img}" alt="${i.nombre}" onerror="this.onerror=null;this.parentNode.textContent='${i.emoji}'">`
+        : i.emoji;
+      return `
       <div class="item">
-        <div class="emoji" style="background:${i.imgs[0].bg||'#eef'}">${i.emoji}</div>
+        <div class="emoji" style="background:${i.imgs[0].bg||'#eef'}">${miniatura}</div>
         <div class="det"><h4>${i.nombre}</h4><span>${fmt(precioFinal(i)*i.cant)}</span></div>
         <div class="qty">
           <button onclick="cambiarCant(${i.id},-1)">−</button><b>${i.cant}</b>
           <button onclick="cambiarCant(${i.id},1)">+</button>
         </div>
         <button class="vaciar" onclick="eliminar(${i.id})" title="Quitar">🗑</button>
-      </div>`).join('');
+      </div>`;
+    }).join('');
   }
   totalEl.textContent = fmt(carrito.reduce((s,i)=>s+precioFinal(i)*i.cant,0));
 }
@@ -199,8 +209,8 @@ function enviarWhatsApp(){
     const dto = i.descuento ? ` (dto. -${i.descuento}%)` : '';
     return `• ${i.cant} × ${i.nombre}${dto} — ${fmt(pf*i.cant)}`;
   });
-  const total = carrito.reduce((s,i)=>s+precioFinal(i)*i.cant,0).toFixed(2);
-  const mensaje = `¡Hola CoralPrint! 👋\nSoy *${nombre}* y quiero hacer este pedido:\n\n${lineas.join('\n')}\n\n💰 Total: ${fmt(total)}\n\n¿Me confirman disponibilidad? ¡Gracias!`;
+  const totalNum = carrito.reduce((s,i)=>s+precioFinal(i)*i.cant,0);
+  const mensaje = `¡Hola CoralPrint! 👋\nSoy *${nombre}* y quiero hacer este pedido:\n\n${lineas.join('\n')}\n\n💰 Total: ${fmt(totalNum)}\n\n¿Me confirman disponibilidad? ¡Gracias!`;
   window.open(`https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(mensaje)}`,'_blank');
 }
 
@@ -216,8 +226,10 @@ function abrirSoporte(){
 function cargarRedes(){
   const fb = document.getElementById('btn-fb');
   const tk = document.getElementById('btn-tk');
-  if(fb && REDES.facebook) fb.href = REDES.facebook;
-  if(tk && REDES.tiktok) tk.href = REDES.tiktok;
+  if(typeof REDES !== 'undefined'){
+    if(fb && REDES.facebook) fb.href = REDES.facebook;
+    if(tk && REDES.tiktok) tk.href = REDES.tiktok;
+  }
 }
 
 /* ---------- BOTÓN VOLVER ARRIBA ---------- */
