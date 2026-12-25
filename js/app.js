@@ -36,8 +36,13 @@ function htmlPrecios(p){
 }
 
 /* Etiqueta de stock junto al precio */
+function obtenerStock(p){
+  return typeof p.stock === 'number' ? p.stock : 15;
+}
+
 function htmlStock(p){
-  const s = typeof p.stock === 'number' ? p.stock : 15;
+  const s = obtenerStock(p);
+  if(s <= 0) return `<span class="stock-badge agotado">❌ Agotado</span>`;
   const cls = s <= 5 ? 'stock-badge bajo' : 'stock-badge';
   return `<span class="${cls}">📦 Stock: ${s}</span>`;
 }
@@ -75,6 +80,8 @@ function renderProductos(){
       <div class="grid" data-cat="${catKey}"></div>`;
     const grid = sec.querySelector('.grid');
     lista.forEach(p=>{
+      const s = obtenerStock(p);
+      const agotado = s <= 0;
       const card = document.createElement('div');
       card.className='card';
       card.innerHTML = `
@@ -89,7 +96,7 @@ function renderProductos(){
             <div class="precios">${htmlPrecios(p)}</div>
             ${htmlStock(p)}
           </div>
-          <button class="agregar" onclick="event.stopPropagation();agregar(${p.id}, this, 1)">🛒 Agregar</button>
+          <button class="agregar" ${agotado ? 'disabled' : ''} onclick="event.stopPropagation();agregar(${p.id}, this, 1)">${agotado ? 'Sin stock' : '🛒 Agregar'}</button>
         </div>`;
       grid.appendChild(card);
     });
@@ -125,14 +132,16 @@ function activarSlide(cont, i){
 /* ---------- LIGHTBOX ---------- */
 function abrirLightbox(id){
   const p = productos.find(x=>x.id===id);
+  const agotado = obtenerStock(p) <= 0;
   lbCarousel.dataset.cid = 'lb-' + id;
   lbCarousel.innerHTML = slidesHTML(p,'lb');
   document.getElementById('lbNombre').textContent = p.emoji + ' ' + p.nombre;
   document.getElementById('lbPrecio').innerHTML = htmlPrecios(p);
   const btn = document.getElementById('lbAgregar');
-  btn.onclick = ()=> agregar(id, btn, 1);
+  btn.disabled = agotado;
+  btn.onclick = agotado ? null : ()=> agregar(id, btn, 1);
   btn.classList.remove('agregado');
-  btn.innerHTML = '🛒 Agregar al carrito';
+  btn.innerHTML = agotado ? 'Sin stock' : '🛒 Agregar al carrito';
   lightbox.classList.add('abierto');
   document.body.style.overflow = 'hidden';
 }
@@ -141,10 +150,24 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ cerrarLightbox()
 
 /* ---------- CARRITO ---------- */
 function agregar(id, btn, cantidad){
+  const p = productos.find(x=>x.id===id);
+  if(!p) return;
+  const stockDisp = obtenerStock(p);
+  if(stockDisp <= 0){
+    mostrarToast('❌ Este producto está agotado', true);
+    return;
+  }
   const q = cantidad || 1;
   const item = carrito.find(i=>i.id===id);
-  if(item) item.cant += q;
-  else carrito.push({...productos.find(p=>p.id===id), cant:q});
+  if(item){
+    if(item.cant + q > stockDisp){
+      mostrarToast(`⚠️ Solo hay ${stockDisp} unidad(es) en stock`, true);
+      return;
+    }
+    item.cant += q;
+  } else {
+    carrito.push({...p, cant:q});
+  }
   actualizar();
   mostrarToast(`✅ ${q} × agregado al carrito`);
   if(btn){
@@ -157,6 +180,11 @@ function agregar(id, btn, cantidad){
 function cambiarCant(id, delta){
   const item = carrito.find(i=>i.id===id);
   if(!item) return;
+  const stockDisp = obtenerStock(item);
+  if(delta > 0 && item.cant + delta > stockDisp){
+    mostrarToast(`⚠️ Solo hay ${stockDisp} unidad(es) en stock`, true);
+    return;
+  }
   item.cant += delta;
   if(item.cant<=0) carrito = carrito.filter(i=>i.id!==id);
   actualizar();

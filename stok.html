@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel de Stock — CoralPrint</title>
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="stylesheet" href="css/estilos.css">
+<style>
+  .admin-wrap { max-width: 960px; margin: 24px auto; padding: 0 20px; }
+  .admin-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  .admin-head h1 { font-size: 1.5rem; background: linear-gradient(90deg, var(--azul), var(--rosa)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .admin-acciones { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn-admin { border: none; cursor: pointer; border-radius: 12px; padding: 10px 16px; font-weight: 700; font-size: .9rem; color: #fff; transition: .2s; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-admin:hover { transform: translateY(-2px); filter: brightness(1.06); }
+  .btn-guardar { background: linear-gradient(90deg, var(--verde), var(--turquesa)); }
+  .btn-volver { background: linear-gradient(90deg, var(--azul), var(--azul2)); }
+  .btn-reset { background: #64748b; }
+  .nota-local { background: #eef6ff; border: 1px solid #cfe2ff; color: var(--azul); padding: 12px 16px; border-radius: 14px; font-size: .86rem; margin-bottom: 18px; }
+  .tabla-box { background: #fff; border-radius: 20px; overflow: hidden; box-shadow: 0 8px 24px rgba(11,61,145,.10); overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 520px; }
+  th, td { padding: 13px 16px; text-align: left; border-bottom: 1px solid #eef3fc; }
+  th { background: #f6f9ff; font-size: .8rem; text-transform: uppercase; letter-spacing: .8px; color: #5a6b8c; }
+  .prod-cel { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  .prod-ico { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; flex-shrink: 0; overflow: hidden; }
+  .prod-ico img { width: 100%; height: 100%; object-fit: cover; }
+  .stock-ctrl { display: flex; align-items: center; gap: 8px; }
+  .stock-ctrl button { width: 30px; height: 30px; border: none; border-radius: 8px; background: #eef3fd; color: var(--azul); font-weight: 800; cursor: pointer; font-size: 1rem; }
+  .stock-ctrl button:hover { background: var(--azul); color: #fff; }
+  .stock-ctrl input { width: 68px; text-align: center; padding: 6px; border: 2px solid #dfe8fa; border-radius: 10px; font-weight: 700; font-size: .95rem; }
+  .stock-ctrl input:focus { outline: none; border-color: var(--azul2); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="barra">
+    <img src="logo.png" alt="CoralPrint" class="logo">
+    <div>
+      <div class="nombre">CoralPrint</div>
+      <div class="eslogan">Panel de Inventario</div>
+    </div>
+    <div style="margin-left:auto;">
+      <a href="index.html" class="btn-admin btn-volver">← Ver tienda</a>
+    </div>
+  </div>
+</header>
+
+<main class="admin-wrap">
+  <div class="admin-head">
+    <h1>📦 Gestión de Stock</h1>
+    <div class="admin-acciones">
+      <button class="btn-admin btn-guardar" onclick="guardarTodo()">💾 Guardar cambios</button>
+      <button class="btn-admin btn-reset" onclick="restablecerStock()">↺ Restablecer</button>
+    </div>
+  </div>
+
+  <div class="nota-local">
+    💡 Los cambios se guardan en <b>este navegador</b> (<code>localStorage</code>) y se reflejan al instante en <b>index.html</b>. Si pones un artículo en <b>0</b>, aparecerá como <b>Agotado</b>.
+  </div>
+
+  <div class="tabla-box">
+    <table>
+      <thead>
+        <tr>
+          <th>Producto</th>
+          <th>Categoría</th>
+          <th>Estado</th>
+          <th>Stock</th>
+        </tr>
+      </thead>
+      <tbody id="tbody-stock"></tbody>
+    </table>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script src="js/productos.js"></script>
+<script>
+const STORAGE_KEY = 'coralprint_stock';
+const tbody = document.getElementById('tbody-stock');
+const toastEl = document.getElementById('toast');
+
+function leerStockGuardado() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function obtenerStockActual(p, guardados) {
+  if (typeof guardados[p.id] === 'number') return guardados[p.id];
+  return typeof p.stock === 'number' ? p.stock : 15;
+}
+
+function badgeEstado(s) {
+  if (s <= 0) return '<span class="stock-badge agotado">❌ Agotado</span>';
+  if (s <= 5) return `<span class="stock-badge bajo">⚠️ Bajo (${s})</span>`;
+  return `<span class="stock-badge">✅ Disponible</span>`;
+}
+
+function cambiarInput(id, delta) {
+  const input = document.getElementById(`stock-${id}`);
+  if (!input) return;
+  let val = parseInt(input.value, 10);
+  if (isNaN(val)) val = 0;
+  val = Math.max(0, val + delta);
+  input.value = val;
+  const estadoEl = document.getElementById(`estado-${id}`);
+  if (estadoEl) estadoEl.innerHTML = badgeEstado(val);
+}
+
+function actualizarEstadoEnVivo(id) {
+  const input = document.getElementById(`stock-${id}`);
+  const estadoEl = document.getElementById(`estado-${id}`);
+  if (!input || !estadoEl) return;
+  const val = Math.max(0, parseInt(input.value, 10) || 0);
+  estadoEl.innerHTML = badgeEstado(val);
+}
+
+function renderTabla() {
+  if (typeof productos === 'undefined' || !Array.isArray(productos)) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="4" style="text-align:center;padding:32px;color:#c0392b;font-weight:600;">
+          ⚠️ No se encontró <code>js/productos.js</code>. Asegúrate de abrir <b>admin.html</b> en la misma carpeta que la carpeta <b>js/</b>.
+        </td>
+      </tr>`;
+    return;
+  }
+  const guardados = leerStockGuardado();
+  tbody.innerHTML = productos.map(p => {
+    const s = obtenerStockActual(p, guardados);
+    const catNombre = (typeof INFO_CATS !== 'undefined' && INFO_CATS[p.cat]) ? INFO_CATS[p.cat].titulo : p.cat;
+    const miniatura = p.imgs[0].img
+      ? `<img src="${p.imgs[0].img}" alt="${p.nombre}" onerror="this.onerror=null;this.parentNode.textContent='${p.emoji}'">`
+      : p.emoji;
+    return `
+      <tr>
+        <td>
+          <div class="prod-cel">
+            <div class="prod-ico" style="background:${p.imgs[0].bg || '#eef'}">${miniatura}</div>
+            <span>${p.nombre}</span>
+          </div>
+        </td>
+        <td>${catNombre}</td>
+        <td id="estado-${p.id}">${badgeEstado(s)}</td>
+        <td>
+          <div class="stock-ctrl">
+            <button type="button" onclick="cambiarInput(${p.id}, -1)">−</button>
+            <input type="number" min="0" id="stock-${p.id}" value="${s}" oninput="actualizarEstadoEnVivo(${p.id})">
+            <button type="button" onclick="cambiarInput(${p.id}, 1)">+</button>
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+function guardarTodo() {
+  if (typeof productos === 'undefined' || !Array.isArray(productos)) {
+    mostrarToast('⚠️ No hay productos cargados para guardar');
+    return;
+  }
+  const nuevoStock = {};
+  productos.forEach(p => {
+    const input = document.getElementById(`stock-${p.id}`);
+    if (input) {
+      const val = parseInt(input.value, 10);
+      nuevoStock[p.id] = isNaN(val) || val < 0 ? 0 : val;
+    }
+  });
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(nuevoStock));
+  renderTabla();
+  mostrarToast('✅ Stock guardado correctamente');
+}
+
+function restablecerStock() {
+  localStorage.removeItem(STORAGE_KEY);
+  renderTabla();
+  mostrarToast('↺ Stock restablecido a los valores originales');
+}
+
+let toastTimer;
+function mostrarToast(msg) {
+  if (!toastEl) return;
+  toastEl.textContent = msg;
+  toastEl.classList.add('mostrar');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('mostrar'), 2200);
+}
+
+renderTabla();
+</script>
+</body>
+</html>
