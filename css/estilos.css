@@ -80,11 +80,13 @@ header{position:sticky;top:0;z-index:60;background:rgba(255,255,255,.94);backdro
 .desc-pct{background:#ffe4e4;color:#d63031;font-size:.72rem;font-weight:800;padding:4px 10px;border-radius:50px;}
 .stock-badge{background:#eefbf6;color:#00a378;border:1px solid #b8f0dc;font-size:.72rem;font-weight:700;padding:4px 10px;border-radius:50px;white-space:nowrap;}
 .stock-badge.bajo{background:#fff5e6;color:#d97706;border-color:#fde68a;}
+.stock-badge.agotado{background:#ffe8e8;color:#c0392b;border-color:#f5c2c2;}
 
 /* ---------- BOTÓN AGREGAR ---------- */
 .agregar{width:100%;border:none;cursor:pointer;border-radius:12px;padding:13px;font-size:.95rem;font-weight:700;color:#fff;background:linear-gradient(90deg,var(--rosa),var(--naranja));transition:.25s;}
 .agregar:hover{filter:brightness(1.1);transform:scale(1.02);}
 .agregar.agregado{background:linear-gradient(90deg,var(--verde),var(--turquesa));}
+.agregar:disabled{background:#cbd5e1;color:#64748b;cursor:not-allowed;filter:none;transform:none;}
 
 /* ---------- LIGHTBOX ---------- */
 .lightbox{position:fixed;inset:0;background:rgba(8,15,40,.88);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:150;padding:20px;}

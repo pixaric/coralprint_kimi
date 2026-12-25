@@ -33,7 +33,7 @@ const productos = [
 
   /* ═══════════════ PERSONALIZADOS (cat:'pers') ═══════════════ */
   {id:99, cat:'pers', nombre:"Llavero MD3", desc:"Descripción corta aquí.",
-   precio:9.99, stock:12, emoji:"🎁", badge:'nuevo',
+   precio:9.99, stock:0, emoji:"🎁", badge:'nuevo',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
   {id:1,  cat:'pers', nombre:"Taza personalizada 11 oz", desc:"Selecciona tu diseño favorito para personalizarla.", precio:10, stock:25, emoji:"☕", badge:'vendido',
