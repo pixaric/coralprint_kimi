@@ -433,6 +433,36 @@ function abrirCarrito(){ overlay.classList.add('abierto'); }
 function cerrarCarrito(){ overlay.classList.remove('abierto'); }
 
 /* ---------- ENVÍO DEL PEDIDO POR WHATSAPP ---------- */
+function registrarPedido(nombre, totalNum){
+  const itemsPedido = carrito.map(i => ({
+    id: i.id,
+    nombre: i.nombre,
+    cant: i.cant,
+    precioFinal: precioFinal(i)
+  }));
+  const pedido = {
+    fecha: new Date().toISOString(),
+    cliente: nombre,
+    total: +totalNum.toFixed(2),
+    unidades: itemsPedido.reduce((s, i) => s + i.cant, 0),
+    items: itemsPedido
+  };
+
+  try {
+    const historial = JSON.parse(localStorage.getItem('coralprint_pedidos')) || [];
+    historial.push(pedido);
+    localStorage.setItem('coralprint_pedidos', JSON.stringify(historial));
+  } catch (e) {}
+
+  if (typeof FIREBASE_URL !== 'undefined' && FIREBASE_URL) {
+    fetch(`${FIREBASE_URL}/pedidos.json`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(pedido)
+    }).catch(e => console.warn('No se pudo registrar el pedido:', e));
+  }
+}
+
 function enviarWhatsApp(){
   if(carrito.length===0){ mostrarToast('⚠️ Tu carrito está vacío'); return; }
   const nombre = nombreInput.value.trim();
@@ -446,14 +476,16 @@ function enviarWhatsApp(){
   nombreInput.classList.remove('error');
   const lineas = carrito.map(i=>{
     const pf = precioFinal(i);
-    const dto = i.descuento ? ` (dto. -${i.descuento}%)` : '';
-    return `• ${i.cant} × ${i.nombre}${dto} — ${fmt(pf*i.cant)}`;
+    const dto = obtenerDescuento(i);
+    const dtoTxt = dto ? ` (dto. -${dto}%)` : '';
+    return `• ${i.cant} × ${i.nombre}${dtoTxt} — ${fmt(pf*i.cant)}`;
   });
   const totalNum = carrito.reduce((s,i)=>s+precioFinal(i)*i.cant,0);
   const mensaje = `¡Hola CoralPrint! 👋\nSoy *${nombre}* y quiero hacer este pedido:\n\n${lineas.join('\n')}\n\n💰 Total: ${fmt(totalNum)}\n\n¿Me confirman disponibilidad? ¡Gracias!`;
   window.open(`https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(mensaje)}`,'_blank');
 
-  // Restar stock, vaciar carrito y actualizar la vista
+  // Guardar pedido para el CRM, restar stock, vaciar carrito y actualizar la vista
+  registrarPedido(nombre, totalNum);
   descontarStockCarrito();
   carrito = [];
   actualizar();

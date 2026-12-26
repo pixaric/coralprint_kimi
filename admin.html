@@ -32,6 +32,11 @@
   .res-card.ok .num{color:#00a378;}
   .res-card.bajo .num{color:#d97706;}
   .res-card.agotado .num{color:#c0392b;}
+  .crm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px;}
+  .crm-card{background:linear-gradient(135deg,#fff,#f8fbff);border:2px solid #e6eefb;border-radius:16px;padding:12px 16px;box-shadow:0 6px 18px rgba(11,61,145,.06);}
+  .crm-card .label{font-size:.76rem;font-weight:700;color:#5a6b8c;display:block;margin-bottom:4px;}
+  .crm-card .num{font-size:1.25rem;font-weight:800;color:var(--azul);}
+  .crm-card.beneficio .num{color:#00a378;}
 
   .filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
   .filtro-btn{border:2px solid #dfe8fa;background:#fff;color:var(--azul);padding:8px 16px;border-radius:50px;font-size:.86rem;font-weight:700;cursor:pointer;transition:.2s;box-shadow:0 3px 10px rgba(11,61,145,.06);}
@@ -39,13 +44,8 @@
   .filtro-btn.activo{background:linear-gradient(135deg,var(--azul),var(--azul2));color:#fff;border-color:transparent;box-shadow:0 5px 14px rgba(30,144,255,.3);}
   .filtro-btn.alerta.activo{background:linear-gradient(135deg,var(--naranja),#e74c3c);}
   .nota-local{background:#fff8e6;border:1px solid #ffe08a;color:#8a6100;padding:12px 16px;border-radius:14px;font-size:.86rem;margin-bottom:18px;line-height:1.45;}
-
-  /* ---------- TABLA ---------- */
-  .tabla-box{background:#fff;border-radius:20px;box-shadow:0 8px 24px rgba(11,61,145,.08);overflow:hidden;}
-  table{width:100%;border-collapse:collapse;}
-  th,td{padding:12px 16px;text-align:left;border-bottom:1px solid #edf2fc;font-size:.9rem;}
-  th{background:#f0f5ff;color:var(--azul);font-weight:800;font-size:.8rem;text-transform:uppercase;letter-spacing:.5px;}
-  tr:last-child td{border-bottom:none;}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:#1b2a4a;color:#fff;padding:12px 22px;border-radius:50px;font-size:.9rem;font-weight:600;opacity:0;pointer-events:none;transition:.3s;z-index:200;}
+  .toast.mostrar{opacity:1;transform:translateX(-50%) translateY(0);}
   tr:hover td{background:#fafcff;}
 
   .estado{display:inline-block;font-size:.74rem;font-weight:800;padding:4px 10px;border-radius:50px;white-space:nowrap;}
@@ -62,9 +62,9 @@
   .price-input:focus{border-color:var(--azul2);}
   .dto-input{width:52px;text-align:center;padding:6px 4px;border:2px solid #fde68a;background:#fffaf0;border-radius:8px;font-weight:700;font-size:.86rem;outline:none;color:#c0392b;}
   .dto-input:focus{border-color:var(--naranja);}
-
-  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:#1b2a4a;color:#fff;padding:12px 22px;border-radius:50px;font-size:.9rem;font-weight:600;opacity:0;pointer-events:none;transition:.3s;z-index:200;}
-  .toast.mostrar{opacity:1;transform:translateX(-50%) translateY(0);}
+  .coste-input{width:62px;text-align:center;padding:6px 4px;border:2px solid #d1fae5;background:#f0fdf9;border-radius:8px;font-weight:700;font-size:.84rem;outline:none;color:#047857;}
+  .coste-input:focus{border-color:var(--verde);}
+  .precio-final{font-weight:800;color:#0b3d91;font-size:.86rem;white-space:nowrap;}
 
   /* ---------- PANTALLA DE BLOQUEO (LOGIN) ---------- */
   .pin-overlay{position:fixed;inset:0;background:rgba(11,61,145,.92);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;z-index:500;padding:16px;}
@@ -81,27 +81,29 @@
     header{padding:12px 14px;border-radius:16px;margin-bottom:12px;}
     header h1{font-size:1.05rem;}
     .btn{padding:7px 11px;font-size:.78rem;border-radius:10px;}
-    .resumen-grid{gap:6px;margin-bottom:10px;}
-    .res-card{padding:8px 10px;border-radius:12px;flex-direction:column;gap:2px;text-align:center;}
-    .res-card .label{font-size:.66rem;}
-    .res-card .num{font-size:1.05rem;}
+    .resumen-grid,.crm-grid{gap:6px;margin-bottom:10px;}
+    .res-card,.crm-card{padding:8px 8px;border-radius:12px;flex-direction:column;gap:2px;text-align:center;}
+    .res-card .label,.crm-card .label{font-size:.62rem;}
+    .res-card .num,.crm-card .num{font-size:.98rem;}
     .filtros{gap:6px;margin-bottom:10px;}
     .filtro-btn{padding:6px 11px;font-size:.72rem;}
     .nota-local{padding:9px 12px;font-size:.76rem;margin-bottom:12px;}
     table{min-width:0;table-layout:fixed;}
-    th,td{padding:6px 2px;font-size:.66rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-    th:nth-child(1),td:nth-child(1){width:24%;}
-    th:nth-child(2),td:nth-child(2){width:13%;}
-    th:nth-child(3),td:nth-child(3){width:12%;}
-    th:nth-child(4),td:nth-child(4){width:15%;overflow:visible;}
-    th:nth-child(5),td:nth-child(5){width:12%;overflow:visible;}
-    th:nth-child(6),td:nth-child(6){width:24%;text-align:right;overflow:visible;}
-    .estado{font-size:.55rem;padding:2px 4px;}
-    .price-input{width:42px;padding:3px 1px;font-size:.66rem;border-radius:6px;}
-    .dto-input{width:34px;padding:3px 1px;font-size:.66rem;border-radius:6px;}
-    .ctrl{justify-content:flex-end;gap:2px;}
-    .ctrl button{width:19px;height:19px;font-size:.78rem;border-radius:5px;}
-    .ctrl input{width:28px;padding:2px 1px;font-size:.66rem;border-radius:5px;}
+    th,td{padding:5px 2px;font-size:.6rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    th:nth-child(1),td:nth-child(1){width:20%;}
+    th:nth-child(2),td:nth-child(2){width:10%;}
+    th:nth-child(3),td:nth-child(3){width:13%;overflow:visible;}
+    th:nth-child(4),td:nth-child(4){width:12%;overflow:visible;}
+    th:nth-child(5),td:nth-child(5){width:10%;overflow:visible;}
+    th:nth-child(6),td:nth-child(6){width:12%;text-align:center;}
+    th:nth-child(7),td:nth-child(7){width:23%;text-align:right;overflow:visible;}
+    .estado{font-size:.5rem;padding:2px 3px;}
+    .coste-input,.price-input{width:34px;padding:2px 1px;font-size:.6rem;border-radius:5px;}
+    .dto-input{width:28px;padding:2px 1px;font-size:.6rem;border-radius:5px;}
+    .precio-final{font-size:.62rem;}
+    .ctrl{justify-content:flex-end;gap:1px;}
+    .ctrl button{width:17px;height:17px;font-size:.72rem;border-radius:4px;}
+    .ctrl input{width:24px;padding:2px 1px;font-size:.6rem;border-radius:4px;}
   }
 </style>
 </head>
@@ -122,8 +124,8 @@
 <div class="wrap">
   <header>
     <div>
-      <h1>⚙️ Panel de Stock — CoralPrint</h1>
-      <p style="font-size:.82rem;color:#5a6b8c;">Actualiza las cantidades disponibles de tus productos</p>
+      <h1>⚙️ Panel de Stock y CRM — CoralPrint</h1>
+      <p style="font-size:.82rem;color:#5a6b8c;">Actualiza stock, precios, ofertas y controla tus beneficios</p>
     </div>
     <div class="acciones">
       <button type="button" class="btn btn-guardar" id="btn-guardar" onclick="guardarTodo()">💾 Guardar cambios</button>
@@ -132,7 +134,23 @@
   </header>
 
   <div class="nota-local" id="nota-storage">
-    💡 Conecta <code>FIREBASE_URL</code> en <b>js/productos.js</b> para que los cambios de stock se actualicen <b>en tiempo real para todos los clientes</b>.
+    💡 Conecta <code>FIREBASE_URL</code> en <b>js/productos.js</b> para sincronizar stock, precios, costes y pedidos en tiempo real.
+  </div>
+
+  <!-- RESUMEN CRM (VENTAS Y BENEFICIO) -->
+  <div class="crm-grid">
+    <div class="crm-card">
+      <span class="label">📦 Vendidos</span>
+      <span class="num" id="crm-unidades">0</span>
+    </div>
+    <div class="crm-card">
+      <span class="label">💶 Ingresos</span>
+      <span class="num" id="crm-ingresos">€0.00</span>
+    </div>
+    <div class="crm-card beneficio">
+      <span class="label">📈 Beneficio</span>
+      <span class="num" id="crm-beneficio">€0.00</span>
+    </div>
   </div>
 
   <!-- RESUMEN RÁPIDO -->
@@ -164,10 +182,11 @@
       <thead>
         <tr>
           <th>Producto</th>
-          <th>Cat.</th>
           <th>Estado</th>
-          <th>Precio €</th>
+          <th>Compra €</th>
+          <th>Venta €</th>
           <th>Dto. %</th>
+          <th>Final</th>
           <th>Stock</th>
         </tr>
       </thead>
@@ -183,12 +202,16 @@
 <script>
 const STORAGE_KEY = 'coralprint_stock';
 const PRECIOS_KEY = 'coralprint_precios';
+const COSTES_KEY = 'coralprint_costes';
+const PEDIDOS_KEY = 'coralprint_pedidos';
 const tbody = document.getElementById('tbody-stock');
 const toastEl = document.getElementById('toast');
 const notaEl = document.getElementById('nota-storage');
 const btnGuardar = document.getElementById('btn-guardar');
 let stockRemoto = {};
 let preciosRemotos = {};
+let costesRemotos = {};
+let pedidosRemotos = {};
 let categoriaActiva = 'todos';
 let filtroEstado = 'todos'; // 'todos' | 'bajo_agotado' | 'ok' | 'bajo' | 'agotado'
 let hayCambiosSinGuardar = false;
@@ -309,6 +332,11 @@ function leerStockGuardado() {
   }
 }
 
+function obtenerStockActual(p, guardados) {
+  if (guardados && typeof guardados[p.id] === 'number') return guardados[p.id];
+  return typeof p.stock === 'number' ? p.stock : 15;
+}
+
 function leerPreciosGuardados() {
   try {
     const local = JSON.parse(localStorage.getItem(PRECIOS_KEY)) || {};
@@ -318,9 +346,59 @@ function leerPreciosGuardados() {
   }
 }
 
-function obtenerStockActual(p, guardados) {
+function leerCostesGuardados() {
+  try {
+    const local = JSON.parse(localStorage.getItem(COSTES_KEY)) || {};
+    return { ...local, ...costesRemotos };
+  } catch (e) {
+    return { ...costesRemotos };
+  }
+}
+
+function obtenerCosteActual(p, guardados) {
   if (guardados && typeof guardados[p.id] === 'number') return guardados[p.id];
-  return typeof p.stock === 'number' ? p.stock : 15;
+  return typeof p.coste === 'number' ? p.coste : 0;
+}
+
+function calcularFinal(precio, dto) {
+  return dto ? +(precio * (1 - dto / 100)).toFixed(2) : +precio.toFixed(2);
+}
+
+function actualizarCRM() {
+  const costes = leerCostesGuardados();
+  let listaPedidos = [];
+  if (pedidosRemotos && typeof pedidosRemotos === 'object') {
+    listaPedidos = Object.values(pedidosRemotos).filter(Boolean);
+  }
+  if (listaPedidos.length === 0) {
+    try {
+      listaPedidos = JSON.parse(localStorage.getItem(PEDIDOS_KEY)) || [];
+    } catch (e) {}
+  }
+
+  let unidades = 0, ingresos = 0, beneficio = 0;
+  listaPedidos.forEach(ped => {
+    if (Array.isArray(ped.items)) {
+      ped.items.forEach(it => {
+        const c = Number(it.cant) || 0;
+        const pv = Number(it.precioFinal) || 0;
+        const pc = typeof costes[it.id] === 'number' ? costes[it.id] : 0;
+        unidades += c;
+        ingresos += pv * c;
+        beneficio += (pv - pc) * c;
+      });
+    } else {
+      unidades += Number(ped.unidades) || 0;
+      ingresos += Number(ped.total) || 0;
+    }
+  });
+
+  const elU = document.getElementById('crm-unidades');
+  const elI = document.getElementById('crm-ingresos');
+  const elB = document.getElementById('crm-beneficio');
+  if (elU) elU.textContent = unidades;
+  if (elI) elI.textContent = `€${ingresos.toFixed(2)}`;
+  if (elB) elB.textContent = `€${beneficio.toFixed(2)}`;
 }
 
 function obtenerPrecioActual(p, guardados) {
@@ -356,11 +434,17 @@ function ajustar(id, delta) {
 }
 
 function actualizarPrecioLocal(id) {
+  const cEl = document.getElementById(`coste-${id}`);
   const pEl = document.getElementById(`precio-${id}`);
   const dEl = document.getElementById(`dto-${id}`);
+  const fEl = document.getElementById(`final-${id}`);
+  const coste = Math.max(0, parseFloat(cEl?.value) || 0);
   const precio = Math.max(0, parseFloat(pEl?.value) || 0);
   const descuento = Math.min(99, Math.max(0, parseInt(dEl?.value, 10) || 0));
+  costesRemotos[id] = +coste.toFixed(2);
   preciosRemotos[id] = { precio: +precio.toFixed(2), descuento };
+  if (fEl) fEl.textContent = `€${calcularFinal(precio, descuento).toFixed(2)}`;
+  actualizarCRM();
   marcarCambiosPendientes(true);
 }
 
@@ -369,7 +453,7 @@ function renderTabla() {
   if (typeof productos === 'undefined' || !Array.isArray(productos)) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="6" style="text-align:center;padding:30px;color:#c0392b;">
+        <td colspan="7" style="text-align:center;padding:30px;color:#c0392b;">
           ⚠️ No se cargó <b>js/productos.js</b>. Asegúrate de abrir <code>admin.html</code> dentro de tu carpeta de CoralPrint junto a <code>index.html</code> y <code>js/productos.js</code>.
         </td>
       </tr>`;
@@ -377,6 +461,7 @@ function renderTabla() {
   }
   const guardados = leerStockGuardado();
   const preciosGuardados = leerPreciosGuardados();
+  const costesGuardados = leerCostesGuardados();
   const lista = productos.filter(p => {
     if (categoriaActiva !== 'todos' && p.cat !== categoriaActiva) return false;
     const s = obtenerStockActual(p, guardados);
@@ -390,7 +475,7 @@ function renderTabla() {
   if (lista.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="6" style="text-align:center;padding:24px;color:#5a6b8c;">
+        <td colspan="7" style="text-align:center;padding:24px;color:#5a6b8c;">
           No hay productos que coincidan con este filtro.
         </td>
       </tr>`;
@@ -399,14 +484,16 @@ function renderTabla() {
       const s = obtenerStockActual(p, guardados);
       const pr = obtenerPrecioActual(p, preciosGuardados);
       const dto = obtenerDescuentoActual(p, preciosGuardados);
-      const cat = (typeof INFO_CATS !== 'undefined' && INFO_CATS[p.cat]) ? INFO_CATS[p.cat].titulo : p.cat;
+      const coste = obtenerCosteActual(p, costesGuardados);
+      const finalP = calcularFinal(pr, dto);
       return `
         <tr>
           <td><b>${p.emoji || '📦'} ${p.nombre}</b></td>
-          <td>${cat}</td>
           <td id="estado-${p.id}">${badgeEstado(s)}</td>
+          <td><input type="number" class="coste-input" id="coste-${p.id}" min="0" step="0.01" value="${coste.toFixed(2)}" oninput="actualizarPrecioLocal(${p.id})"></td>
           <td><input type="number" class="price-input" id="precio-${p.id}" min="0" step="0.01" value="${pr.toFixed(2)}" oninput="actualizarPrecioLocal(${p.id})"></td>
           <td><input type="number" class="dto-input" id="dto-${p.id}" min="0" max="99" value="${dto}" oninput="actualizarPrecioLocal(${p.id})"></td>
+          <td class="precio-final" id="final-${p.id}">€${finalP.toFixed(2)}</td>
           <td>
             <div class="ctrl">
               <button type="button" onclick="ajustar(${p.id}, -1)">−</button>
@@ -418,6 +505,7 @@ function renderTabla() {
     }).join('');
   }
   actualizarResumen();
+  actualizarCRM();
 }
 
 async function cargarStockRemoto() {
@@ -426,9 +514,12 @@ async function cargarStockRemoto() {
     return;
   }
   try {
-    const [resStock, resPrecios] = await Promise.all([
+    const authParam = firebaseToken ? `?auth=${encodeURIComponent(firebaseToken)}` : '';
+    const [resStock, resPrecios, resCostes, resPedidos] = await Promise.all([
       fetch(`${FIREBASE_URL}/stock.json`),
-      fetch(`${FIREBASE_URL}/precios.json`)
+      fetch(`${FIREBASE_URL}/precios.json`),
+      firebaseToken ? fetch(`${FIREBASE_URL}/costes.json${authParam}`) : Promise.resolve(null),
+      firebaseToken ? fetch(`${FIREBASE_URL}/pedidos.json${authParam}`) : Promise.resolve(null)
     ]);
     if (resStock.ok) {
       const data = await resStock.json();
@@ -437,7 +528,7 @@ async function cargarStockRemoto() {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
       }
       if (notaEl) {
-        notaEl.innerHTML = '🟢 <b>Conectado a Firebase:</b> los cambios de stock y precios se actualizan en tiempo real para todos los clientes.';
+        notaEl.innerHTML = '🟢 <b>Conectado a Firebase:</b> stock, precios, costes privados y CRM sincronizados en tiempo real.';
       }
     }
     if (resPrecios.ok) {
@@ -445,6 +536,19 @@ async function cargarStockRemoto() {
       if (dataP && typeof dataP === 'object') {
         preciosRemotos = dataP;
         localStorage.setItem(PRECIOS_KEY, JSON.stringify(dataP));
+      }
+    }
+    if (resCostes && resCostes.ok) {
+      const dataC = await resCostes.json();
+      if (dataC && typeof dataC === 'object') {
+        costesRemotos = dataC;
+        localStorage.setItem(COSTES_KEY, JSON.stringify(dataC));
+      }
+    }
+    if (resPedidos && resPedidos.ok) {
+      const dataPed = await resPedidos.json();
+      if (dataPed && typeof dataPed === 'object') {
+        pedidosRemotos = dataPed;
       }
     }
   } catch (e) {
@@ -456,14 +560,19 @@ async function cargarStockRemoto() {
 async function guardarTodo() {
   const nuevoStock = leerStockGuardado();
   const nuevosPrecios = leerPreciosGuardados();
+  const nuevosCostes = leerCostesGuardados();
   if (typeof productos !== 'undefined' && Array.isArray(productos)) {
     productos.forEach(p => {
       const input = document.getElementById(`stock-${p.id}`);
       if (input) {
         nuevoStock[p.id] = Math.max(0, parseInt(input.value, 10) || 0);
       }
+      const cEl = document.getElementById(`coste-${p.id}`);
       const pEl = document.getElementById(`precio-${p.id}`);
       const dEl = document.getElementById(`dto-${p.id}`);
+      if (cEl) {
+        nuevosCostes[p.id] = +Math.max(0, parseFloat(cEl.value) || 0).toFixed(2);
+      }
       if (pEl || dEl) {
         const precio = Math.max(0, parseFloat(pEl?.value) || 0);
         const descuento = Math.min(99, Math.max(0, parseInt(dEl?.value, 10) || 0));
@@ -473,13 +582,15 @@ async function guardarTodo() {
   }
   stockRemoto = { ...nuevoStock };
   preciosRemotos = { ...nuevosPrecios };
+  costesRemotos = { ...nuevosCostes };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(nuevoStock));
   localStorage.setItem(PRECIOS_KEY, JSON.stringify(nuevosPrecios));
+  localStorage.setItem(COSTES_KEY, JSON.stringify(nuevosCostes));
 
   if (tieneFirebase()) {
     try {
       const authParam = firebaseToken ? `?auth=${encodeURIComponent(firebaseToken)}` : '';
-      const [resStock, resPrecios] = await Promise.all([
+      const [resStock, resPrecios, resCostes] = await Promise.all([
         fetch(`${FIREBASE_URL}/stock.json${authParam}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
@@ -489,12 +600,17 @@ async function guardarTodo() {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(nuevosPrecios)
+        }),
+        fetch(`${FIREBASE_URL}/costes.json${authParam}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(nuevosCostes)
         })
       ]);
-      if (resStock.ok && resPrecios.ok) {
-        mostrarToast('☁️ Stock y precios guardados en Firebase');
+      if (resStock.ok && resPrecios.ok && resCostes.ok) {
+        mostrarToast('☁️ Stock, precios y costes guardados en Firebase');
       } else {
-        const errRes = !resStock.ok ? resStock : resPrecios;
+        const errRes = !resStock.ok ? resStock : (!resPrecios.ok ? resPrecios : resCostes);
         const errData = await errRes.json().catch(() => ({}));
         const msgError = errData.error || `Error HTTP ${errRes.status}`;
         if (errRes.status === 401) {
@@ -511,7 +627,7 @@ async function guardarTodo() {
       mostrarToast('⚠️ Guardado local (sin conexión a Firebase)');
     }
   } else {
-    mostrarToast('✅ Stock y precios guardados localmente');
+    mostrarToast('✅ Stock, precios y costes guardados localmente');
   }
   marcarCambiosPendientes(false);
   renderTabla();
