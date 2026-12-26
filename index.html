@@ -43,10 +43,36 @@
   <button class="filtro-btn" data-cat="pers" onclick="filtrarCategoria('pers', this)">✏️ Personalizados</button>
   <button class="filtro-btn" data-cat="prod" onclick="filtrarCategoria('prod', this)">📦 Productos</button>
   <button class="filtro-btn" data-cat="imp" onclick="filtrarCategoria('imp', this)">🖨️ Impresiones</button>
+  <button class="filtro-btn filtro-buscar-btn" type="button" onclick="abrirFiltrosAvanzados()">
+    🔍 Buscar / Filtrar <span class="filtro-badge" id="filtroBadge" style="display:none;">0</span>
+  </button>
 </nav>
 
 <!-- Las 3 secciones (Personalizados / Productos / Impresiones) se generan aquí automáticamente -->
 <div id="secciones"></div>
+
+<!-- MODAL FILTROS AVANZADOS / BÚSQUEDA -->
+<div class="overlay" id="overlayFiltros" onclick="if(event.target===this)cerrarFiltrosAvanzados()">
+  <div class="modal">
+    <div class="mheader">
+      <h3>🔍 Buscar y filtrar</h3>
+      <button class="cerrar" onclick="cerrarFiltrosAvanzados()">✕</button>
+    </div>
+    <div class="items">
+      <div class="buscador-box">
+        <input type="text" id="busquedaTexto" placeholder="Escribe un producto (ej: taza, llavero...)" oninput="renderProductos()">
+      </div>
+      <p class="filtros-sub">Marca las subcategorías que quieras ver:</p>
+      <div class="subcats-grid" id="subcatsGrid"></div>
+    </div>
+    <div class="pie">
+      <div class="filtros-acciones">
+        <button type="button" class="btn-limpiar-filtros" onclick="limpiarFiltrosAvanzados()">↺ Limpiar</button>
+        <button type="button" class="btn-aplicar-filtros" onclick="cerrarFiltrosAvanzados()">Ver resultados (<span id="resCount">0</span>)</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- LIGHTBOX -->
 <div class="lightbox" id="lightbox" onclick="if(event.target===this)cerrarLightbox()">

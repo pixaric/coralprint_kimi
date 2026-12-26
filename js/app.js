@@ -18,6 +18,73 @@ const nombreInput = document.getElementById('nombreCliente');
 const btnTop = document.getElementById('btn-top');
 let carrito = [];
 let categoriaActiva = 'todos';
+let subcatsActivas = new Set();
+
+/* ---------- SUBCATEGORÍAS (automáticas por nombre o campo p.tipo) ---------- */
+const SUBCATEGORIAS = [
+  { key: 'tazas',       label: '☕ Tazas',       keys: ['taza'] },
+  { key: 'llaveros',    label: '🔑 Llaveros',    keys: ['llavero'] },
+  { key: 'bolsos',      label: '👜 Bolsos',      keys: ['bolsa', 'bolso'] },
+  { key: 'imanes',      label: '🧲 Imanes',      keys: ['iman', 'imán'] },
+  { key: 'camisetas',   label: '👕 Camisetas',   keys: ['camiseta', 'gorra', 'delantal'] },
+  { key: 'termos',      label: '🥤 Termos',      keys: ['termo', 'botella'] },
+  { key: 'hogar',       label: '🛋️ Hogar',       keys: ['cojín', 'cojin', 'placa', 'rompecabezas'] },
+  { key: 'tech',        label: '📱 Tech',        keys: ['case', 'celular', 'mouse pad', 'lápices', 'lapices'] },
+  { key: 'impresiones', label: '🖨️ Impresiones', keys: ['impresión', 'impresion', 'restauración', 'restauracion', 'carnet'] },
+];
+
+function obtenerSubcat(p){
+  if (p.tipo) return p.tipo;
+  const txt = (p.nombre + ' ' + p.desc).toLowerCase();
+  const encontrada = SUBCATEGORIAS.find(sc => sc.keys.some(k => txt.includes(k)));
+  return encontrada ? encontrada.key : 'otros';
+}
+
+function abrirFiltrosAvanzados(){
+  renderSubcatsModal();
+  const el = document.getElementById('overlayFiltros');
+  if (el) el.classList.add('abierto');
+}
+
+function cerrarFiltrosAvanzados(){
+  const el = document.getElementById('overlayFiltros');
+  if (el) el.classList.remove('abierto');
+}
+
+function toggleSubcat(key){
+  if (subcatsActivas.has(key)) subcatsActivas.delete(key);
+  else subcatsActivas.add(key);
+  renderSubcatsModal();
+  renderProductos();
+}
+
+function limpiarFiltrosAvanzados(){
+  subcatsActivas.clear();
+  const inp = document.getElementById('busquedaTexto');
+  if (inp) inp.value = '';
+  renderSubcatsModal();
+  renderProductos();
+}
+
+function renderSubcatsModal(){
+  const grid = document.getElementById('subcatsGrid');
+  if (!grid) return;
+  const conteo = {};
+  productos.forEach(p => {
+    const k = obtenerSubcat(p);
+    conteo[k] = (conteo[k] || 0) + 1;
+  });
+  grid.innerHTML = SUBCATEGORIAS.map(sc => {
+    const total = conteo[sc.key] || 0;
+    const activa = subcatsActivas.has(sc.key);
+    return `
+      <label class="subcat-item ${activa ? 'activo' : ''}">
+        <input type="checkbox" ${activa ? 'checked' : ''} onchange="toggleSubcat('${sc.key}')">
+        <span>${sc.label}</span>
+        <span class="subcat-count">${total}</span>
+      </label>`;
+  }).join('');
+}
 
 /* ---------- PRECIO FINAL (con descuento) ---------- */
 function precioFinal(p){
@@ -72,15 +139,26 @@ function slidesHTML(p, prefix){
 /* ---------- RENDER: una sección por categoría (respetando el filtro) ---------- */
 function renderProductos(){
   gridContainer.innerHTML = '';
+  const texto = (document.getElementById('busquedaTexto')?.value || '').trim().toLowerCase();
   const cats = categoriaActiva === 'todos' ? Object.keys(INFO_CATS) : [categoriaActiva];
+  let totalMostrados = 0;
+
   cats.forEach(catKey=>{
     const info = INFO_CATS[catKey];
-    const lista = productos.filter(p=>p.cat===catKey);
+    const lista = productos.filter(p=>{
+      if (p.cat !== catKey) return false;
+      if (subcatsActivas.size > 0 && !subcatsActivas.has(obtenerSubcat(p))) return false;
+      if (texto && !(p.nombre.toLowerCase().includes(texto) || p.desc.toLowerCase().includes(texto))) return false;
+      return true;
+    });
+    if (lista.length === 0) return;
+    totalMostrados += lista.length;
+
     const sec = document.createElement('section');
     sec.className = 'seccion';
     sec.innerHTML = `
       <h2>${info.titulo}</h2>
-      <p class="sub">${info.sub} — ${lista.length} artículo(s)</p>
+      <p class="sub">${info.sub} — <b>${lista.length}</b> artículo(s)</p>
       <div class="grid" data-cat="${catKey}"></div>`;
     const grid = sec.querySelector('.grid');
     lista.forEach(p=>{
@@ -106,6 +184,24 @@ function renderProductos(){
     });
     gridContainer.appendChild(sec);
   });
+
+  if (totalMostrados === 0) {
+    gridContainer.innerHTML = `
+      <div class="sin-resultados">
+        <p style="font-size:1.1rem;font-weight:700;margin-bottom:8px;">😕 No encontramos productos con esos filtros</p>
+        <p style="font-size:.9rem;margin-bottom:14px;">Prueba desmarcar alguna categoría o cambiar la búsqueda.</p>
+        <button class="btn-aplicar-filtros" style="max-width:220px;" onclick="limpiarFiltrosAvanzados()">↺ Ver todos los productos</button>
+      </div>`;
+  }
+
+  const resCount = document.getElementById('resCount');
+  if (resCount) resCount.textContent = totalMostrados;
+  const badge = document.getElementById('filtroBadge');
+  if (badge) {
+    const n = subcatsActivas.size + (texto ? 1 : 0);
+    badge.textContent = n;
+    badge.style.display = n > 0 ? 'inline-block' : 'none';
+  }
 }
 
 /* ---------- FILTROS ---------- */
@@ -152,7 +248,7 @@ function abrirLightbox(id){
 function cerrarLightbox(){ lightbox.classList.remove('abierto'); document.body.style.overflow=''; }
 function abrirPrivacidad(){ const el = document.getElementById('overlayPrivacidad'); if(el) el.classList.add('abierto'); }
 function cerrarPrivacidad(){ const el = document.getElementById('overlayPrivacidad'); if(el) el.classList.remove('abierto'); }
-document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ cerrarLightbox(); cerrarCarrito(); cerrarPrivacidad(); } });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ cerrarLightbox(); cerrarCarrito(); cerrarPrivacidad(); cerrarFiltrosAvanzados(); } });
 
 /* ---------- COMPARTIR WEB ---------- */
 function compartirWeb(){
