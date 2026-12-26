@@ -38,22 +38,22 @@ const INFO_CATS = {
 const productos = [
 
   /* ═══════════════ 100–149 · 🔑 LLAVEROS ═══════════════ */
-  {id:100, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'nuevo',
+  {id:100, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
-  {id:101, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'nuevo',
+  {id:101, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
-  {id:102, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'nuevo',
+  {id:102, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
-  {id:103, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'nuevo',
+  {id:103, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
-  {id:104, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'nuevo',
+  {id:104, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
-  {id:105, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'nuevo',
+  {id:105, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
 
