@@ -56,9 +56,7 @@ const productos = [
   {id:105, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
-  {id:106, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'',
-   imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
-         {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
+  
 
   /* ═══════════════ 150–199 · ☕ TAZAS ═══════════════ */
   // Pega aquí tus tazas (id: 150, 151, 152...)
@@ -68,6 +66,23 @@ const productos = [
   {id:151, cat:'pers', nombre:"Taza sublimable con interior y asa color - Azul", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
+  {id:152, cat:'pers', nombre:"Taza sublimable con interior y asa color - rosa", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'',
+   imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
+         {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
+  {id:153, cat:'pers', nombre:"Taza sublimable con interior y asa color - rojo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'',
+   imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
+         {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
+  {id:154, cat:'pers', nombre:"Taza sublimable con interior y asa color - amarillo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'',
+   imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
+         {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
+  {id:155, cat:'pers', nombre:"Taza mágica sublimable - Mate", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'',
+   imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
+         {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
+  {id:156, cat:'pers', nombre:"Taza mágica sublimable - brillo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'',
+   imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
+         {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
+
+
   /* ═══════════════ 200–249 · 👕 CAMISETAS, GORRAS Y TEXTIL ═══════════════ */
   // Pega aquí tu textil (id: 200, 201, 202...)
 
