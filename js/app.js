@@ -1,8 +1,8 @@
 /* ============================================================================
    LÓGICA DE LA TIENDA — CoralPrint
    Maneja: render de productos, filtros, carruseles, lightbox, carrito,
-   descuentos, stock, soporte WhatsApp y botón volver arriba.
-   Normalmente NO necesitas editar nada aquí.
+   descuentos, stock, nombres/descripciones remotos, soporte WhatsApp
+   y botón volver arriba.
    💶 Moneda: euros (€)
 ============================================================================ */
 
@@ -16,11 +16,14 @@ const lightbox = document.getElementById('lightbox');
 const lbCarousel = document.getElementById('lbCarousel');
 const nombreInput = document.getElementById('nombreCliente');
 const btnTop = document.getElementById('btn-top');
+
 let carrito = [];
 let categoriaActiva = 'todos';
 let subcatsActivas = new Set();
 let stockRemoto = {};
 let preciosRemotos = {};
+let nombresRemotos = {};
+let descsRemotas = {};
 
 /* ---------- SUBCATEGORÍAS (automáticas por nombre o campo p.tipo) ---------- */
 const SUBCATEGORIAS = [
@@ -37,7 +40,7 @@ const SUBCATEGORIAS = [
 
 function obtenerSubcat(p){
   if (p.tipo) return p.tipo;
-  const txt = (p.nombre + ' ' + p.desc).toLowerCase();
+  const txt = (obtenerNombre(p) + ' ' + obtenerDesc(p)).toLowerCase();
   const encontrada = SUBCATEGORIAS.find(sc => sc.keys.some(k => txt.includes(k)));
   return encontrada ? encontrada.key : 'otros';
 }
@@ -98,24 +101,41 @@ function renderSubcatsModal(){
   }).join('');
 }
 
-/* ---------- PRECIO FINAL (con descuento) ---------- */
+/* ---------- DATOS REMOTOS: PRECIO, DESCUENTO, NOMBRE Y DESCRIPCIÓN ---------- */
 function obtenerPrecioBase(p){
   if (preciosRemotos[p.id] && typeof preciosRemotos[p.id].precio === 'number') {
     return preciosRemotos[p.id].precio;
   }
   return p.precio;
 }
+
 function obtenerDescuento(p){
   if (preciosRemotos[p.id] && typeof preciosRemotos[p.id].descuento === 'number') {
     return preciosRemotos[p.id].descuento;
   }
   return p.descuento || 0;
 }
+
+function obtenerNombre(p){
+  if (typeof nombresRemotos[p.id] === 'string' && nombresRemotos[p.id].trim() !== '') {
+    return nombresRemotos[p.id];
+  }
+  return p.nombre;
+}
+
+function obtenerDesc(p){
+  if (typeof descsRemotas[p.id] === 'string') {
+    return descsRemotas[p.id];
+  }
+  return p.desc || '';
+}
+
 function precioFinal(p){
   const base = obtenerPrecioBase(p);
   const dto = obtenerDescuento(p);
-  return dto ? +(base * (1 - dto/100)).toFixed(2) : base;
+  return dto ? +(base * (1 - dto / 100)).toFixed(2) : base;
 }
+
 function fmt(precio){ return '€' + Number(precio).toFixed(2); }
 
 /* HTML del bloque de precio: final grande + tachado + % si aplica */
@@ -123,14 +143,14 @@ function htmlPrecios(p){
   const base = obtenerPrecioBase(p);
   const dto = obtenerDescuento(p);
   let h = `<span class="precio">${fmt(precioFinal(p))} <small>EUR</small></span>`;
-  if(dto > 0){
+  if (dto > 0) {
     h += `<span class="precio-old">${fmt(base)}</span>
           <span class="desc-pct">-${dto}%</span>`;
   }
   return h;
 }
 
-/* Etiqueta de stock junto al precio */
+/* ---------- STOCK ---------- */
 function obtenerStock(p){
   if (typeof stockRemoto[p.id] === 'number') return stockRemoto[p.id];
   try {
@@ -144,13 +164,19 @@ async function cargarStockFirebase(){
   try {
     const localPrecios = JSON.parse(localStorage.getItem('coralprint_precios')) || {};
     if (localPrecios && typeof localPrecios === 'object') preciosRemotos = localPrecios;
+    const localNombres = JSON.parse(localStorage.getItem('coralprint_nombres')) || {};
+    if (localNombres && typeof localNombres === 'object') nombresRemotos = localNombres;
+    const localDescs = JSON.parse(localStorage.getItem('coralprint_descs')) || {};
+    if (localDescs && typeof localDescs === 'object') descsRemotas = localDescs;
   } catch (e) {}
 
   if (typeof FIREBASE_URL === 'undefined' || !FIREBASE_URL) return;
   try {
-    const [resStock, resPrecios] = await Promise.all([
+    const [resStock, resPrecios, resNombres, resDescs] = await Promise.all([
       fetch(`${FIREBASE_URL}/stock.json`),
-      fetch(`${FIREBASE_URL}/precios.json`)
+      fetch(`${FIREBASE_URL}/precios.json`),
+      fetch(`${FIREBASE_URL}/nombres.json`),
+      fetch(`${FIREBASE_URL}/descripciones.json`)
     ]);
     if (resStock.ok) {
       const data = await resStock.json();
@@ -166,6 +192,20 @@ async function cargarStockFirebase(){
         localStorage.setItem('coralprint_precios', JSON.stringify(dataP));
       }
     }
+    if (resNombres.ok) {
+      const dataN = await resNombres.json();
+      if (dataN && typeof dataN === 'object') {
+        nombresRemotos = dataN;
+        localStorage.setItem('coralprint_nombres', JSON.stringify(dataN));
+      }
+    }
+    if (resDescs.ok) {
+      const dataD = await resDescs.json();
+      if (dataD && typeof dataD === 'object') {
+        descsRemotas = dataD;
+        localStorage.setItem('coralprint_descs', JSON.stringify(dataD));
+      }
+    }
     renderProductos();
   } catch (e) {
     console.warn('No se pudo cargar datos desde Firebase:', e);
@@ -174,7 +214,7 @@ async function cargarStockFirebase(){
 
 function htmlStock(p){
   const s = obtenerStock(p);
-  if(s <= 0) return `<span class="stock-badge agotado">❌ Agotado</span>`;
+  if (s <= 0) return `<span class="stock-badge agotado">❌ Agotado</span>`;
   const cls = s <= 5 ? 'stock-badge bajo' : 'stock-badge';
   return `<span class="${cls}">📦 Stock: ${s}</span>`;
 }
@@ -204,37 +244,39 @@ async function descontarStockCarrito(){
   }
 }
 
-/* Soporta imágenes reales: si el slide trae "img" usa <img>, si trae "bg" usa degradado+emoji */
+/* ---------- CARRUSEL ---------- */
 function slideContenido(p, im){
+  const nom = obtenerNombre(p);
   return im.img
-    ? `<img src="${im.img}" alt="${p.nombre}" onerror="this.onerror=null;this.parentNode.innerHTML='<span class=\\'tag\\'>${im.tag}</span>${p.emoji}'" style="width:100%;height:100%;object-fit:cover;">`
+    ? `<img src="${im.img}" alt="${nom}" onerror="this.onerror=null;this.parentNode.innerHTML='<span class=\\'tag\\'>${im.tag}</span>${p.emoji}'" style="width:100%;height:100%;object-fit:cover;">`
     : p.emoji;
 }
 
 function slidesHTML(p, prefix){
   const badge = p.badge ? `<span class="badge-top ${BADGES[p.badge].cls}">${BADGES[p.badge].texto}</span>` : '';
-  return p.imgs.map((im,i)=>`
-    <div class="slide ${i===0?'activo':''}" data-i="${i}" style="background:${im.bg||'#eef'}">
+  return p.imgs.map((im, i) => `
+    <div class="slide ${i === 0 ? 'activo' : ''}" data-i="${i}" style="background:${im.bg || '#eef'}">
       <span class="tag">${im.tag}</span>${slideContenido(p, im)}
     </div>`).join('') + badge + `
     <button class="carr-btn prev" onclick="moverSlide(event,'${prefix}-${p.id}',-1)">‹</button>
     <button class="carr-btn next" onclick="moverSlide(event,'${prefix}-${p.id}',1)">›</button>
-    <div class="dots">${p.imgs.map((_,i)=>`<button class="dot ${i===0?'activo':''}" onclick="irSlide(event,'${prefix}-${p.id}',${i})"></button>`).join('')}</div>`;
+    <div class="dots">${p.imgs.map((_, i) => `<button class="dot ${i === 0 ? 'activo' : ''}" onclick="irSlide(event,'${prefix}-${p.id}',${i})"></button>`).join('')}</div>`;
 }
 
-/* ---------- RENDER: una sección por categoría (respetando el filtro) ---------- */
+/* ---------- RENDER: una sección por categoría ---------- */
 function renderProductos(){
+  if (!gridContainer || typeof productos === 'undefined') return;
   gridContainer.innerHTML = '';
   const texto = (document.getElementById('busquedaTexto')?.value || '').trim().toLowerCase();
   const cats = categoriaActiva === 'todos' ? Object.keys(INFO_CATS) : [categoriaActiva];
   let totalMostrados = 0;
 
-  cats.forEach(catKey=>{
+  cats.forEach(catKey => {
     const info = INFO_CATS[catKey];
-    const lista = productos.filter(p=>{
+    const lista = productos.filter(p => {
       if (p.cat !== catKey) return false;
       if (subcatsActivas.size > 0 && !subcatsActivas.has(obtenerSubcat(p))) return false;
-      if (texto && !(p.nombre.toLowerCase().includes(texto) || p.desc.toLowerCase().includes(texto))) return false;
+      if (texto && !(obtenerNombre(p).toLowerCase().includes(texto) || obtenerDesc(p).toLowerCase().includes(texto))) return false;
       return true;
     });
     if (lista.length === 0) return;
@@ -247,19 +289,19 @@ function renderProductos(){
       <p class="sub">${info.sub} — <b>${lista.length}</b> artículo(s)</p>
       <div class="grid" data-cat="${catKey}"></div>`;
     const grid = sec.querySelector('.grid');
-    lista.forEach(p=>{
+    lista.forEach(p => {
       const s = obtenerStock(p);
       const agotado = s <= 0;
       const card = document.createElement('div');
-      card.className='card';
+      card.className = 'card';
       card.innerHTML = `
         <div class="carousel" id="car-${p.id}" data-cid="car-${p.id}" onclick="abrirLightbox(${p.id})">
-          ${slidesHTML(p,'car')}
+          ${slidesHTML(p, 'car')}
           <span class="zoom-hint">🔍 Clic para ampliar</span>
         </div>
         <div class="info">
-          <h3>${p.nombre}</h3>
-          <p class="desc">${p.desc}</p>
+          <h3>${obtenerNombre(p)}</h3>
+          <p class="desc">${obtenerDesc(p)}</p>
           <div class="precios-fila">
             <div class="precios">${htmlPrecios(p)}</div>
             ${htmlStock(p)}
@@ -293,48 +335,57 @@ function renderProductos(){
 /* ---------- FILTROS ---------- */
 function filtrarCategoria(cat, btn){
   categoriaActiva = cat;
-  document.querySelectorAll('.filtro-btn').forEach(b=>b.classList.remove('activo'));
-  if(btn) btn.classList.add('activo');
+  document.querySelectorAll('.filtro-btn').forEach(b => b.classList.remove('activo'));
+  if (btn) btn.classList.add('activo');
   renderProductos();
 }
 
-/* ---------- CARRUSEL ---------- */
 function moverSlide(e, cid, dir){ e.stopPropagation(); cambiarSlide(document.querySelector(`[data-cid="${cid}"]`), dir); }
 function irSlide(e, cid, i){ e.stopPropagation(); activarSlide(document.querySelector(`[data-cid="${cid}"]`), i); }
 function cambiarSlide(cont, dir){
-  if(!cont) return;
+  if (!cont) return;
   const slides = cont.querySelectorAll('.slide');
-  let actual = [...slides].findIndex(s=>s.classList.contains('activo'));
+  const actual = [...slides].findIndex(s => s.classList.contains('activo'));
   activarSlide(cont, (actual + dir + slides.length) % slides.length);
 }
 function activarSlide(cont, i){
-  if(!cont) return;
+  if (!cont) return;
   const slides = cont.querySelectorAll('.slide');
   const dots = cont.querySelectorAll('.dot');
-  slides.forEach((s,j)=>s.classList.toggle('activo', j===i));
-  dots.forEach((d,j)=>d.classList.toggle('activo', j===i));
+  slides.forEach((s, j) => s.classList.toggle('activo', j === i));
+  dots.forEach((d, j) => d.classList.toggle('activo', j === i));
 }
 
 /* ---------- LIGHTBOX ---------- */
 function abrirLightbox(id){
-  const p = productos.find(x=>x.id===id);
+  const p = productos.find(x => x.id === id);
+  if (!p) return;
   const agotado = obtenerStock(p) <= 0;
   lbCarousel.dataset.cid = 'lb-' + id;
-  lbCarousel.innerHTML = slidesHTML(p,'lb');
-  document.getElementById('lbNombre').textContent = p.emoji + ' ' + p.nombre;
+  lbCarousel.innerHTML = slidesHTML(p, 'lb');
+  document.getElementById('lbNombre').textContent = p.emoji + ' ' + obtenerNombre(p);
   document.getElementById('lbPrecio').innerHTML = htmlPrecios(p);
   const btn = document.getElementById('lbAgregar');
   btn.disabled = agotado;
-  btn.onclick = agotado ? null : ()=> agregar(id, btn, 1);
+  btn.onclick = agotado ? null : () => agregar(id, btn, 1);
   btn.classList.remove('agregado');
   btn.innerHTML = agotado ? 'Sin stock' : '🛒 Agregar al carrito';
   lightbox.classList.add('abierto');
   document.body.style.overflow = 'hidden';
 }
-function cerrarLightbox(){ lightbox.classList.remove('abierto'); document.body.style.overflow=''; }
-function abrirPrivacidad(){ const el = document.getElementById('overlayPrivacidad'); if(el) el.classList.add('abierto'); }
-function cerrarPrivacidad(){ const el = document.getElementById('overlayPrivacidad'); if(el) el.classList.remove('abierto'); }
-document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ cerrarLightbox(); cerrarCarrito(); cerrarPrivacidad(); cerrarFiltrosAvanzados(); } });
+
+function cerrarLightbox(){ lightbox.classList.remove('abierto'); document.body.style.overflow = ''; }
+function abrirPrivacidad(){ const el = document.getElementById('overlayPrivacidad'); if (el) el.classList.add('abierto'); }
+function cerrarPrivacidad(){ const el = document.getElementById('overlayPrivacidad'); if (el) el.classList.remove('abierto'); }
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    cerrarLightbox();
+    cerrarCarrito();
+    cerrarPrivacidad();
+    cerrarFiltrosAvanzados();
+  }
+});
 
 /* ---------- COMPARTIR WEB ---------- */
 function compartirWeb(){
@@ -343,8 +394,8 @@ function compartirWeb(){
     text: '¡Mira el catálogo de sublimación e impresión profesional de CoralPrint!',
     url: window.location.href
   };
-  if(navigator.share){
-    navigator.share(datos).catch(()=>{});
+  if (navigator.share) {
+    navigator.share(datos).catch(() => {});
   } else {
     const tmp = document.createElement('textarea');
     tmp.value = window.location.href;
@@ -362,62 +413,65 @@ function compartirWeb(){
 
 /* ---------- CARRITO ---------- */
 function agregar(id, btn, cantidad){
-  const p = productos.find(x=>x.id===id);
-  if(!p) return;
+  const p = productos.find(x => x.id === id);
+  if (!p) return;
   const stockDisp = obtenerStock(p);
-  if(stockDisp <= 0){
+  if (stockDisp <= 0) {
     mostrarToast('❌ Este producto está agotado', true);
     return;
   }
   const q = cantidad || 1;
-  const item = carrito.find(i=>i.id===id);
-  if(item){
-    if(item.cant + q > stockDisp){
+  const item = carrito.find(i => i.id === id);
+  if (item) {
+    if (item.cant + q > stockDisp) {
       mostrarToast(`⚠️ Solo hay ${stockDisp} unidad(es) en stock`, true);
       return;
     }
     item.cant += q;
   } else {
-    carrito.push({...p, cant:q});
+    carrito.push({ ...p, cant: q });
   }
   actualizar();
   mostrarToast(`✅ ${q} × agregado al carrito`);
-  if(btn){
+  if (btn) {
     const original = btn.innerHTML;
     btn.classList.add('agregado');
     btn.innerHTML = '✓ Agregado';
-    setTimeout(()=>{btn.classList.remove('agregado');btn.innerHTML=original;},900);
+    setTimeout(() => { btn.classList.remove('agregado'); btn.innerHTML = original; }, 900);
   }
 }
+
 function cambiarCant(id, delta){
-  const item = carrito.find(i=>i.id===id);
-  if(!item) return;
+  const item = carrito.find(i => i.id === id);
+  if (!item) return;
   const stockDisp = obtenerStock(item);
-  if(delta > 0 && item.cant + delta > stockDisp){
+  if (delta > 0 && item.cant + delta > stockDisp) {
     mostrarToast(`⚠️ Solo hay ${stockDisp} unidad(es) en stock`, true);
     return;
   }
   item.cant += delta;
-  if(item.cant<=0) carrito = carrito.filter(i=>i.id!==id);
+  if (item.cant <= 0) carrito = carrito.filter(i => i.id !== id);
   actualizar();
 }
-function eliminar(id){ carrito = carrito.filter(i=>i.id!==id); actualizar(); }
+
+function eliminar(id){ carrito = carrito.filter(i => i.id !== id); actualizar(); }
 
 function actualizar(){
-  const totalItems = carrito.reduce((s,i)=>s+i.cant,0);
+  const totalItems = carrito.reduce((s, i) => s + i.cant, 0);
   contadorEl.textContent = totalItems;
-  contadorEl.classList.toggle('visible', totalItems>0);
-  if(carrito.length===0){
+  contadorEl.classList.toggle('visible', totalItems > 0);
+  if (carrito.length === 0) {
     itemsEl.innerHTML = '<p class="vacio">🛒 Tu carrito está vacío</p>';
   } else {
-    itemsEl.innerHTML = carrito.map(i=>{
+    itemsEl.innerHTML = carrito.map(i => {
+      const nom = obtenerNombre(i);
       const miniatura = i.imgs[0].img
-        ? `<img src="${i.imgs[0].img}" alt="${i.nombre}" onerror="this.onerror=null;this.parentNode.textContent='${i.emoji}'">`
+        ? `<img src="${i.imgs[0].img}" alt="${nom}" onerror="this.onerror=null;this.parentNode.textContent='${i.emoji}'">`
         : i.emoji;
       return `
       <div class="item">
-        <div class="emoji" style="background:${i.imgs[0].bg||'#eef'}">${miniatura}</div>
-        <div class="det"><h4>${i.nombre}</h4><span>${fmt(precioFinal(i)*i.cant)}</span></div>
+        <div class="emoji" style="background:${i.imgs[0].bg || '#eef'}">${miniatura}</div>
+        <div class="det"><h4>${nom}</h4><span>${fmt(precioFinal(i) * i.cant)}</span></div>
         <div class="qty">
           <button onclick="cambiarCant(${i.id},-1)">−</button><b>${i.cant}</b>
           <button onclick="cambiarCant(${i.id},1)">+</button>
@@ -426,17 +480,17 @@ function actualizar(){
       </div>`;
     }).join('');
   }
-  totalEl.textContent = fmt(carrito.reduce((s,i)=>s+precioFinal(i)*i.cant,0));
+  totalEl.textContent = fmt(carrito.reduce((s, i) => s + precioFinal(i) * i.cant, 0));
 }
 
 function abrirCarrito(){ overlay.classList.add('abierto'); }
 function cerrarCarrito(){ overlay.classList.remove('abierto'); }
 
-/* ---------- ENVÍO DEL PEDIDO POR WHATSAPP ---------- */
+/* ---------- ENVÍO DEL PEDIDO POR WHATSAPP Y REGISTRO CRM ---------- */
 function registrarPedido(nombre, totalNum){
   const itemsPedido = carrito.map(i => ({
     id: i.id,
-    nombre: i.nombre,
+    nombre: obtenerNombre(i),
     cant: i.cant,
     precioFinal: precioFinal(i)
   }));
@@ -464,27 +518,26 @@ function registrarPedido(nombre, totalNum){
 }
 
 function enviarWhatsApp(){
-  if(carrito.length===0){ mostrarToast('⚠️ Tu carrito está vacío'); return; }
+  if (carrito.length === 0) { mostrarToast('⚠️ Tu carrito está vacío'); return; }
   const nombre = nombreInput.value.trim();
-  if(nombre===''){
+  if (nombre === '') {
     nombreInput.classList.add('error');
     nombreInput.focus();
     mostrarToast('🙋 Escribe tu nombre para enviar el pedido', true);
-    setTimeout(()=>nombreInput.classList.remove('error'), 600);
+    setTimeout(() => nombreInput.classList.remove('error'), 600);
     return;
   }
   nombreInput.classList.remove('error');
-  const lineas = carrito.map(i=>{
+  const lineas = carrito.map(i => {
     const pf = precioFinal(i);
     const dto = obtenerDescuento(i);
     const dtoTxt = dto ? ` (dto. -${dto}%)` : '';
-    return `• ${i.cant} × ${i.nombre}${dtoTxt} — ${fmt(pf*i.cant)}`;
+    return `• ${i.cant} × ${obtenerNombre(i)}${dtoTxt} — ${fmt(pf * i.cant)}`;
   });
-  const totalNum = carrito.reduce((s,i)=>s+precioFinal(i)*i.cant,0);
+  const totalNum = carrito.reduce((s, i) => s + precioFinal(i) * i.cant, 0);
   const mensaje = `¡Hola CoralPrint! 👋\nSoy *${nombre}* y quiero hacer este pedido:\n\n${lineas.join('\n')}\n\n💰 Total: ${fmt(totalNum)}\n\n¿Me confirman disponibilidad? ¡Gracias!`;
-  window.open(`https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(mensaje)}`,'_blank');
+  window.open(`https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(mensaje)}`, '_blank');
 
-  // Guardar pedido para el CRM, restar stock, vaciar carrito y actualizar la vista
   registrarPedido(nombre, totalNum);
   descontarStockCarrito();
   carrito = [];
@@ -494,38 +547,41 @@ function enviarWhatsApp(){
   mostrarToast('✅ Pedido enviado y stock actualizado');
 }
 
-nombreInput.addEventListener('keydown', e=>{ if(e.key==='Enter') enviarWhatsApp(); });
+if (nombreInput) {
+  nombreInput.addEventListener('keydown', e => { if (e.key === 'Enter') enviarWhatsApp(); });
+}
 
 /* ---------- WHATSAPP DE SOPORTE / CONSULTA ---------- */
 function abrirSoporte(){
   const mensaje = encodeURIComponent('¡Hola CoralPrint! 👋 Tengo una consulta:\n\n');
-  window.open(`https://wa.me/${WHATSAPP_NUMERO}?text=${mensaje}`,'_blank');
+  window.open(`https://wa.me/${WHATSAPP_NUMERO}?text=${mensaje}`, '_blank');
 }
 
 /* ---------- REDES SOCIALES ---------- */
 function cargarRedes(){
   const fb = document.getElementById('btn-fb');
   const tk = document.getElementById('btn-tk');
-  if(typeof REDES !== 'undefined'){
-    if(fb && REDES.facebook) fb.href = REDES.facebook;
-    if(tk && REDES.tiktok) tk.href = REDES.tiktok;
+  if (typeof REDES !== 'undefined') {
+    if (fb && REDES.facebook) fb.href = REDES.facebook;
+    if (tk && REDES.tiktok) tk.href = REDES.tiktok;
   }
 }
 
 /* ---------- BOTÓN VOLVER ARRIBA ---------- */
-window.addEventListener('scroll', ()=>{
-  btnTop.classList.toggle('mostrar', window.scrollY > 500);
+window.addEventListener('scroll', () => {
+  if (btnTop) btnTop.classList.toggle('mostrar', window.scrollY > 500);
 });
-function irArriba(){ window.scrollTo({top:0, behavior:'smooth'}); }
+function irArriba(){ window.scrollTo({ top: 0, behavior: 'smooth' }); }
 
 /* ---------- TOAST ---------- */
 let toastTimer;
-function mostrarToast(msg, esError=false){
+function mostrarToast(msg, esError = false){
+  if (!toastEl) return;
   toastEl.textContent = msg;
   toastEl.classList.toggle('error', esError);
   toastEl.classList.add('mostrar');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(()=>toastEl.classList.remove('mostrar'),2200);
+  toastTimer = setTimeout(() => toastEl.classList.remove('mostrar'), 2200);
 }
 
 /* ---------- INICIO ---------- */
