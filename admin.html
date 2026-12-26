@@ -101,6 +101,15 @@
   .coste-input{width:62px;text-align:center;padding:6px 4px;border:2px solid #d1fae5;background:#f0fdf9;border-radius:8px;font-weight:700;font-size:.84rem;outline:none;color:#047857;}
   .coste-input:focus{border-color:var(--verde);}
   .precio-final{font-weight:800;color:#0b3d91;font-size:.86rem;white-space:nowrap;}
+  .prod-link{cursor:pointer;color:var(--azul);transition:.15s;}
+  .prod-link:hover{color:var(--rosa);text-decoration:underline;}
+  .edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .edit-field{display:flex;flex-direction:column;gap:4px;}
+  .edit-field.full{grid-column:1 / -1;}
+  .edit-field label{font-size:.76rem;font-weight:700;color:#5a6b8c;}
+  .edit-field input{width:100%;padding:9px 11px;border:2px solid #dfe8fa;border-radius:10px;font-size:.88rem;font-weight:700;color:var(--texto);outline:none;}
+  .edit-field input:focus{border-color:var(--azul2);}
+  .edit-preview{background:#f0f6ff;border:1px solid #d4e3fc;border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;font-size:.86rem;font-weight:700;color:var(--azul);margin-top:4px;}
 
   /* ---------- PANTALLA DE BLOQUEO (LOGIN) ---------- */
   .pin-overlay{position:fixed;inset:0;background:rgba(11,61,145,.92);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;z-index:500;padding:16px;}
@@ -125,21 +134,16 @@
     .filtro-btn{padding:6px 11px;font-size:.72rem;}
     .nota-local{padding:9px 12px;font-size:.76rem;margin-bottom:12px;}
     table{min-width:0;table-layout:fixed;}
-    th,td{padding:5px 2px;font-size:.6rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-    th:nth-child(1),td:nth-child(1){width:20%;}
-    th:nth-child(2),td:nth-child(2){width:10%;}
-    th:nth-child(3),td:nth-child(3){width:13%;overflow:visible;}
-    th:nth-child(4),td:nth-child(4){width:12%;overflow:visible;}
-    th:nth-child(5),td:nth-child(5){width:10%;overflow:visible;}
-    th:nth-child(6),td:nth-child(6){width:12%;text-align:center;}
-    th:nth-child(7),td:nth-child(7){width:23%;text-align:right;overflow:visible;}
-    .estado{font-size:.5rem;padding:2px 3px;}
-    .coste-input,.price-input{width:34px;padding:2px 1px;font-size:.6rem;border-radius:5px;}
-    .dto-input{width:28px;padding:2px 1px;font-size:.6rem;border-radius:5px;}
-    .precio-final{font-size:.62rem;}
-    .ctrl{justify-content:flex-end;gap:1px;}
-    .ctrl button{width:17px;height:17px;font-size:.72rem;border-radius:4px;}
-    .ctrl input{width:24px;padding:2px 1px;font-size:.6rem;border-radius:4px;}
+    th,td{padding:6px 4px;font-size:.66rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    th:nth-child(1),td:nth-child(1){width:38%;}
+    th:nth-child(2),td:nth-child(2){width:18%;}
+    th:nth-child(3),td:nth-child(3){width:18%;text-align:center;}
+    th:nth-child(4),td:nth-child(4){width:26%;text-align:right;overflow:visible;}
+    .estado{font-size:.56rem;padding:2px 5px;}
+    .precio-final{font-size:.66rem;}
+    .ctrl{justify-content:flex-end;gap:2px;}
+    .ctrl button{width:19px;height:19px;font-size:.76rem;border-radius:5px;}
+    .ctrl input{width:28px;padding:2px 1px;font-size:.64rem;border-radius:5px;}
   }
 </style>
 </head>
@@ -220,10 +224,7 @@
         <tr>
           <th>Producto</th>
           <th>Estado</th>
-          <th>Compra €</th>
           <th>Venta €</th>
-          <th>Dto. %</th>
-          <th>Final</th>
           <th>Stock</th>
         </tr>
       </thead>
@@ -233,6 +234,45 @@
 </div>
 
 <div class="toast" id="toast"></div>
+
+<!-- MODAL EDITAR PRODUCTO -->
+<div class="modal-overlay" id="modal-producto" onclick="if(event.target===this)cerrarModalProducto()">
+  <div class="modal-card" style="max-width:440px;">
+    <div class="modal-head">
+      <h2 id="edit-titulo">✏️ Editar producto</h2>
+      <button type="button" class="modal-close" onclick="cerrarModalProducto()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="edit-grid">
+        <div class="edit-field full">
+          <label for="edit-nombre">Nombre del producto</label>
+          <input type="text" id="edit-nombre" maxlength="80">
+        </div>
+        <div class="edit-field">
+          <label for="edit-coste">Compra € (privado)</label>
+          <input type="number" id="edit-coste" min="0" step="0.01" oninput="actualizarPreviewModal()">
+        </div>
+        <div class="edit-field">
+          <label for="edit-precio">Venta €</label>
+          <input type="number" id="edit-precio" min="0" step="0.01" oninput="actualizarPreviewModal()">
+        </div>
+        <div class="edit-field">
+          <label for="edit-dto">Descuento (%)</label>
+          <input type="number" id="edit-dto" min="0" max="99" oninput="actualizarPreviewModal()">
+        </div>
+        <div class="edit-field">
+          <label for="edit-stock">Stock disponible</label>
+          <input type="number" id="edit-stock" min="0">
+        </div>
+      </div>
+      <div class="edit-preview">
+        <span>Precio final (tras dto.):</span>
+        <span id="edit-final">€0.00</span>
+      </div>
+      <button type="button" class="btn btn-guardar" style="width:100%;justify-content:center;margin-top:8px;" onclick="aplicarEdicionProducto()">✅ Aplicar cambios</button>
+    </div>
+  </div>
+</div>
 
 <!-- MODAL HISTORIAL DE PEDIDOS -->
 <div class="modal-overlay" id="modal-pedidos" onclick="if(event.target===this)cerrarModalPedidos()">
@@ -251,6 +291,7 @@
 const STORAGE_KEY = 'coralprint_stock';
 const PRECIOS_KEY = 'coralprint_precios';
 const COSTES_KEY = 'coralprint_costes';
+const NOMBRES_KEY = 'coralprint_nombres';
 const PEDIDOS_KEY = 'coralprint_pedidos';
 const tbody = document.getElementById('tbody-stock');
 const toastEl = document.getElementById('toast');
@@ -259,7 +300,9 @@ const btnGuardar = document.getElementById('btn-guardar');
 let stockRemoto = {};
 let preciosRemotos = {};
 let costesRemotos = {};
+let nombresRemotos = {};
 let pedidosRemotos = {};
+let editandoId = null;
 let categoriaActiva = 'todos';
 let filtroEstado = 'todos'; // 'todos' | 'bajo_agotado' | 'ok' | 'bajo' | 'agotado'
 let hayCambiosSinGuardar = false;
@@ -406,6 +449,74 @@ function leerCostesGuardados() {
 function obtenerCosteActual(p, guardados) {
   if (guardados && typeof guardados[p.id] === 'number') return guardados[p.id];
   return typeof p.coste === 'number' ? p.coste : 0;
+}
+
+function leerNombresGuardados() {
+  try {
+    const local = JSON.parse(localStorage.getItem(NOMBRES_KEY)) || {};
+    return { ...local, ...nombresRemotos };
+  } catch (e) {
+    return { ...nombresRemotos };
+  }
+}
+
+function obtenerNombreActual(p, guardados) {
+  if (guardados && typeof guardados[p.id] === 'string' && guardados[p.id].trim() !== '') {
+    return guardados[p.id];
+  }
+  return p.nombre;
+}
+
+function abrirModalProducto(id) {
+  if (typeof productos === 'undefined' || !Array.isArray(productos)) return;
+  const p = productos.find(x => x.id === id);
+  if (!p) return;
+  editandoId = id;
+  const s = obtenerStockActual(p, leerStockGuardado());
+  const pr = obtenerPrecioActual(p, leerPreciosGuardados());
+  const dto = obtenerDescuentoActual(p, leerPreciosGuardados());
+  const coste = obtenerCosteActual(p, leerCostesGuardados());
+  const nombre = obtenerNombreActual(p, leerNombresGuardados());
+
+  document.getElementById('edit-titulo').textContent = `✏️ ${p.emoji || '📦'} Editar producto`;
+  document.getElementById('edit-nombre').value = nombre;
+  document.getElementById('edit-coste').value = coste.toFixed(2);
+  document.getElementById('edit-precio').value = pr.toFixed(2);
+  document.getElementById('edit-dto').value = dto;
+  document.getElementById('edit-stock').value = s;
+  actualizarPreviewModal();
+  document.getElementById('modal-producto')?.classList.add('abierto');
+}
+
+function cerrarModalProducto() {
+  editandoId = null;
+  document.getElementById('modal-producto')?.classList.remove('abierto');
+}
+
+function actualizarPreviewModal() {
+  const precio = Math.max(0, parseFloat(document.getElementById('edit-precio')?.value) || 0);
+  const dto = Math.min(99, Math.max(0, parseInt(document.getElementById('edit-dto')?.value, 10) || 0));
+  const fEl = document.getElementById('edit-final');
+  if (fEl) fEl.textContent = `€${calcularFinal(precio, dto).toFixed(2)}`;
+}
+
+function aplicarEdicionProducto() {
+  if (editandoId === null) return;
+  const nombre = (document.getElementById('edit-nombre')?.value || '').trim();
+  const coste = +Math.max(0, parseFloat(document.getElementById('edit-coste')?.value) || 0).toFixed(2);
+  const precio = +Math.max(0, parseFloat(document.getElementById('edit-precio')?.value) || 0).toFixed(2);
+  const descuento = Math.min(99, Math.max(0, parseInt(document.getElementById('edit-dto')?.value, 10) || 0));
+  const stock = Math.max(0, parseInt(document.getElementById('edit-stock')?.value, 10) || 0);
+
+  if (nombre) nombresRemotos[editandoId] = nombre;
+  costesRemotos[editandoId] = coste;
+  preciosRemotos[editandoId] = { precio, descuento };
+  stockRemoto[editandoId] = stock;
+
+  cerrarModalProducto();
+  marcarCambiosPendientes(true);
+  renderTabla();
+  mostrarToast('✅ Datos actualizados (pulsa Guardar cambios)');
 }
 
 function calcularFinal(precio, dto) {
@@ -715,7 +826,7 @@ function renderTabla() {
   if (typeof productos === 'undefined' || !Array.isArray(productos)) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="7" style="text-align:center;padding:30px;color:#c0392b;">
+        <td colspan="4" style="text-align:center;padding:30px;color:#c0392b;">
           ⚠️ No se cargó <b>js/productos.js</b>. Asegúrate de abrir <code>admin.html</code> dentro de tu carpeta de CoralPrint junto a <code>index.html</code> y <code>js/productos.js</code>.
         </td>
       </tr>`;
@@ -723,7 +834,7 @@ function renderTabla() {
   }
   const guardados = leerStockGuardado();
   const preciosGuardados = leerPreciosGuardados();
-  const costesGuardados = leerCostesGuardados();
+  const nombresGuardados = leerNombresGuardados();
   const lista = productos.filter(p => {
     if (categoriaActiva !== 'todos' && p.cat !== categoriaActiva) return false;
     const s = obtenerStockActual(p, guardados);
@@ -737,7 +848,7 @@ function renderTabla() {
   if (lista.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="7" style="text-align:center;padding:24px;color:#5a6b8c;">
+        <td colspan="4" style="text-align:center;padding:24px;color:#5a6b8c;">
           No hay productos que coincidan con este filtro.
         </td>
       </tr>`;
@@ -746,16 +857,13 @@ function renderTabla() {
       const s = obtenerStockActual(p, guardados);
       const pr = obtenerPrecioActual(p, preciosGuardados);
       const dto = obtenerDescuentoActual(p, preciosGuardados);
-      const coste = obtenerCosteActual(p, costesGuardados);
       const finalP = calcularFinal(pr, dto);
+      const nombre = obtenerNombreActual(p, nombresGuardados);
       return `
         <tr>
-          <td><b>${p.emoji || '📦'} ${p.nombre}</b></td>
+          <td class="prod-link" onclick="abrirModalProducto(${p.id})" title="Clic para editar todo"><b>${p.emoji || '📦'} ${nombre}</b></td>
           <td id="estado-${p.id}">${badgeEstado(s)}</td>
-          <td><input type="number" class="coste-input" id="coste-${p.id}" min="0" step="0.01" value="${coste.toFixed(2)}" oninput="actualizarPrecioLocal(${p.id})"></td>
-          <td><input type="number" class="price-input" id="precio-${p.id}" min="0" step="0.01" value="${pr.toFixed(2)}" oninput="actualizarPrecioLocal(${p.id})"></td>
-          <td><input type="number" class="dto-input" id="dto-${p.id}" min="0" max="99" value="${dto}" oninput="actualizarPrecioLocal(${p.id})"></td>
-          <td class="precio-final" id="final-${p.id}">€${finalP.toFixed(2)}</td>
+          <td class="precio-final">€${finalP.toFixed(2)}${dto > 0 ? ` <small style="color:#c0392b;">(-${dto}%)</small>` : ''}</td>
           <td>
             <div class="ctrl">
               <button type="button" onclick="ajustar(${p.id}, -1)">−</button>
@@ -777,10 +885,11 @@ async function cargarStockRemoto() {
   }
   try {
     const authParam = firebaseToken ? `?auth=${encodeURIComponent(firebaseToken)}` : '';
-    const [resStock, resPrecios, resCostes, resPedidos] = await Promise.all([
+    const [resStock, resPrecios, resCostes, resNombres, resPedidos] = await Promise.all([
       fetch(`${FIREBASE_URL}/stock.json`),
       fetch(`${FIREBASE_URL}/precios.json`),
       firebaseToken ? fetch(`${FIREBASE_URL}/costes.json${authParam}`) : Promise.resolve(null),
+      fetch(`${FIREBASE_URL}/nombres.json`),
       firebaseToken ? fetch(`${FIREBASE_URL}/pedidos.json${authParam}`) : Promise.resolve(null)
     ]);
     if (resStock.ok) {
@@ -807,10 +916,27 @@ async function cargarStockRemoto() {
         localStorage.setItem(COSTES_KEY, JSON.stringify(dataC));
       }
     }
+    if (resNombres && resNombres.ok) {
+      const dataN = await resNombres.json();
+      if (dataN && typeof dataN === 'object') {
+        nombresRemotos = dataN;
+        localStorage.setItem(NOMBRES_KEY, JSON.stringify(dataN));
+      }
+    }
     if (resPedidos && resPedidos.ok) {
       const dataPed = await resPedidos.json();
       if (dataPed && typeof dataPed === 'object') {
         pedidosRemotos = dataPed;
+      }
+    } else if (resPedidos && (resPedidos.status === 401 || resPedidos.status === 403)) {
+      console.warn('Sin permiso para leer pedidos:', resPedidos.status);
+      if (resPedidos.status === 401) {
+        sessionStorage.removeItem('coralprint_id_token');
+        firebaseToken = '';
+        document.getElementById('pin-overlay').style.display = 'flex';
+        mostrarToast('🔒 Sesión caducada, vuelve a iniciar sesión para ver los pedidos');
+      } else {
+        mostrarToast('⚠️ Revisa la regla "pedidos" en Firebase (.read con tu UID)');
       }
     }
   } catch (e) {
@@ -823,36 +949,28 @@ async function guardarTodo() {
   const nuevoStock = leerStockGuardado();
   const nuevosPrecios = leerPreciosGuardados();
   const nuevosCostes = leerCostesGuardados();
+  const nuevosNombres = leerNombresGuardados();
   if (typeof productos !== 'undefined' && Array.isArray(productos)) {
     productos.forEach(p => {
       const input = document.getElementById(`stock-${p.id}`);
       if (input) {
         nuevoStock[p.id] = Math.max(0, parseInt(input.value, 10) || 0);
       }
-      const cEl = document.getElementById(`coste-${p.id}`);
-      const pEl = document.getElementById(`precio-${p.id}`);
-      const dEl = document.getElementById(`dto-${p.id}`);
-      if (cEl) {
-        nuevosCostes[p.id] = +Math.max(0, parseFloat(cEl.value) || 0).toFixed(2);
-      }
-      if (pEl || dEl) {
-        const precio = Math.max(0, parseFloat(pEl?.value) || 0);
-        const descuento = Math.min(99, Math.max(0, parseInt(dEl?.value, 10) || 0));
-        nuevosPrecios[p.id] = { precio: +precio.toFixed(2), descuento };
-      }
     });
   }
   stockRemoto = { ...nuevoStock };
   preciosRemotos = { ...nuevosPrecios };
   costesRemotos = { ...nuevosCostes };
+  nombresRemotos = { ...nuevosNombres };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(nuevoStock));
   localStorage.setItem(PRECIOS_KEY, JSON.stringify(nuevosPrecios));
   localStorage.setItem(COSTES_KEY, JSON.stringify(nuevosCostes));
+  localStorage.setItem(NOMBRES_KEY, JSON.stringify(nuevosNombres));
 
   if (tieneFirebase()) {
     try {
       const authParam = firebaseToken ? `?auth=${encodeURIComponent(firebaseToken)}` : '';
-      const [resStock, resPrecios, resCostes] = await Promise.all([
+      const [resStock, resPrecios, resCostes, resNombres] = await Promise.all([
         fetch(`${FIREBASE_URL}/stock.json${authParam}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
@@ -867,12 +985,19 @@ async function guardarTodo() {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(nuevosCostes)
-        })
+        }),
+        Object.keys(nuevosNombres).length > 0
+          ? fetch(`${FIREBASE_URL}/nombres.json${authParam}`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(nuevosNombres)
+            })
+          : Promise.resolve({ ok: true })
       ]);
-      if (resStock.ok && resPrecios.ok && resCostes.ok) {
-        mostrarToast('☁️ Stock, precios y costes guardados en Firebase');
+      if (resStock.ok && resPrecios.ok && resCostes.ok && resNombres.ok) {
+        mostrarToast('☁️ Stock, precios, costes y nombres guardados');
       } else {
-        const errRes = !resStock.ok ? resStock : (!resPrecios.ok ? resPrecios : resCostes);
+        const errRes = !resStock.ok ? resStock : (!resPrecios.ok ? resPrecios : (!resCostes.ok ? resCostes : resNombres));
         const errData = await errRes.json().catch(() => ({}));
         const msgError = errData.error || `Error HTTP ${errRes.status}`;
         if (errRes.status === 401) {
