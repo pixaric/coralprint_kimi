@@ -36,7 +36,7 @@ const productos = [
    precio:9.99, stock:0, emoji:"🎁", badge:'nuevo',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
-  {id:1,  cat:'pers', nombre:"Llavero MD3 ", desc:"Selecciona tu diseño favorito para personalizarla.", precio:2.50, stock:1, emoji:"☕", badge:'vendido',
+  {id:1,  cat:'pers', nombre:"Llavero MD3 ", desc:"Selecciona tu diseño favorito para personalizarla.", precio:2.50, stock:1, emoji:"☕", badge:'nuevo',
    imgs:[{img:"img_productos/llavero2.webp",tag:"Frente"},{bg:"linear-gradient(135deg,#ffe9f4,#ffc2de)",tag:"Lateral"},{bg:"linear-gradient(135deg,#fff0f8,#ffd6ea)",tag:"Detalle"}]},
   {id:2,  cat:'pers', nombre:"Camiseta Sublimada", desc:"100% poliéster, colores vibrantes que no se desgastan.", precio:9.50, emoji:"👕", badge:'nuevo',
    imgs:[{bg:"linear-gradient(135deg,#dbe9ff,#9ec5ff)",tag:"Frente"},{bg:"linear-gradient(135deg,#e8f1ff,#bcd6ff)",tag:"Espalda"},{bg:"linear-gradient(135deg,#f0f6ff,#cfe2ff)",tag:"Detalle"}]},
