@@ -417,13 +417,18 @@ async function guardarTodo() {
       });
       if (res.ok) {
         mostrarToast('☁️ Stock guardado en Firebase');
-      } else if (res.status === 401 || res.status === 403) {
-        sessionStorage.removeItem('coralprint_id_token');
-        firebaseToken = '';
-        document.getElementById('pin-overlay').style.display = 'flex';
-        mostrarToast('🔒 Sin permiso en Firebase (revisa tu UID en Reglas o vuelve a entrar)');
       } else {
-        mostrarToast('⚠️ Error al guardar en Firebase');
+        const errData = await res.json().catch(() => ({}));
+        const msgError = errData.error || `Error HTTP ${res.status}`;
+        if (res.status === 401) {
+          sessionStorage.removeItem('coralprint_id_token');
+          firebaseToken = '';
+          document.getElementById('pin-overlay').style.display = 'flex';
+          mostrarToast('🔒 Sesión caducada, vuelve a iniciar sesión');
+        } else {
+          mostrarToast(`⚠️ Firebase: ${msgError}`);
+          console.error('Error Firebase:', res.status, errData);
+        }
       }
     } catch (e) {
       mostrarToast('⚠️ Guardado local (sin conexión a Firebase)');
