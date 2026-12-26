@@ -7,6 +7,10 @@
 
 const WHATSAPP_NUMERO = "34684788438"; // ← TU NÚMERO (código país + número, sin + ni espacios)
 
+// 🔥 URL de Firebase Realtime Database (sin barra al final)
+// Déjala vacía ("") si todavía no la creaste y seguirá usando localStorage
+const FIREBASE_URL = "https://coralprint-default-rtdb.europe-west1.firebasedatabase.app/"; // Ej: "https://coralprint-12345-default-rtdb.europe-west1.firebasedatabase.app"
+
 // Enlaces de tus redes sociales
 const REDES = {
   facebook: "https://facebook.com/", // ← Pon tu enlace real de Facebook aquí
@@ -37,7 +41,7 @@ const productos = [
    precio:9.99, stock:12, emoji:"🎁", badge:'nuevo',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
-  {id:1,  cat:'pers', nombre:"Taza personalizada 11 oz", desc:"Selecciona tu diseño favorito para personalizarla.", precio:10, stock:25, emoji:"☕", badge:'proximamente',
+  {id:1,  cat:'pers', nombre:"Taza personalizada 11 oz", desc:"Selecciona tu diseño favorito para personalizarla.", precio:10, stock:25, emoji:"☕", badge:'vendido',
    imgs:[{bg:"linear-gradient(135deg,#ffd9ec,#ff9ecb)",tag:"Frente"},{bg:"linear-gradient(135deg,#ffe9f4,#ffc2de)",tag:"Lateral"},{bg:"linear-gradient(135deg,#fff0f8,#ffd6ea)",tag:"Detalle"}]},
   {id:2,  cat:'pers', nombre:"Camiseta Sublimada", desc:"100% poliéster, colores vibrantes que no se desgastan.", precio:9.50, emoji:"👕", badge:'nuevo',
    imgs:[{bg:"linear-gradient(135deg,#dbe9ff,#9ec5ff)",tag:"Frente"},{bg:"linear-gradient(135deg,#e8f1ff,#bcd6ff)",tag:"Espalda"},{bg:"linear-gradient(135deg,#f0f6ff,#cfe2ff)",tag:"Detalle"}]},
