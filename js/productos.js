@@ -94,7 +94,15 @@ const productos = [
 
   /* ═══════════════ 300–349 · 🛋️ HOGAR Y DECORACIÓN ═══════════════ */
   // Pega aquí hogar y decoración (id: 300, 301, 302...)
-
+  {id:300, cat:'prod', nombre:"Portafotos corazón con corazones", desc:"Descripción corta aquí.", precio:0, stock:0, emoji:"🎁", badge:'',
+   imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
+         {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
+  {id:301, cat:'prod', nombre:"Bola de nieve con foto - Corazones rojos", desc:"Descripción corta aquí.", precio:0, stock:0, emoji:"🎁", badge:'',
+   imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
+         {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
+  {id:302, cat:'prod', nombre:"Marco fotos ETERNAL 10x15 vertical", desc:"Descripción corta aquí.", precio:0, stock:0, emoji:"🎁", badge:'',
+   imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
+         {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
   /* ═══════════════ 350–399 · 👜 BOLSOS Y ACCESORIOS ═══════════════ */
   // Pega aquí bolsos y accesorios (id: 350, 351, 352...)
 
