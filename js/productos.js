@@ -62,7 +62,12 @@ const productos = [
 
   /* ═══════════════ 150–199 · ☕ TAZAS ═══════════════ */
   // Pega aquí tus tazas (id: 150, 151, 152...)
-
+{id:150, cat:'pers', nombre:"Taza blanca para sublimación - Calidad Premium", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'',
+   imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
+         {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
+  {id:151, cat:'pers', nombre:"Taza sublimable con interior y asa color - Azul", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'',
+   imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
+         {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
   /* ═══════════════ 200–249 · 👕 CAMISETAS, GORRAS Y TEXTIL ═══════════════ */
   // Pega aquí tu textil (id: 200, 201, 202...)
 
