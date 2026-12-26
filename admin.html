@@ -58,6 +58,10 @@
   .ctrl button:hover{background:var(--azul2);color:#fff;}
   .ctrl input{width:56px;text-align:center;padding:6px;border:2px solid #dfe8fa;border-radius:8px;font-weight:700;font-size:.9rem;outline:none;}
   .ctrl input:focus{border-color:var(--azul2);}
+  .price-input{width:66px;text-align:center;padding:6px 4px;border:2px solid #dfe8fa;border-radius:8px;font-weight:700;font-size:.86rem;outline:none;color:var(--azul);}
+  .price-input:focus{border-color:var(--azul2);}
+  .dto-input{width:52px;text-align:center;padding:6px 4px;border:2px solid #fde68a;background:#fffaf0;border-radius:8px;font-weight:700;font-size:.86rem;outline:none;color:#c0392b;}
+  .dto-input:focus{border-color:var(--naranja);}
 
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:#1b2a4a;color:#fff;padding:12px 22px;border-radius:50px;font-size:.9rem;font-weight:600;opacity:0;pointer-events:none;transition:.3s;z-index:200;}
   .toast.mostrar{opacity:1;transform:translateX(-50%) translateY(0);}
@@ -85,15 +89,19 @@
     .filtro-btn{padding:6px 11px;font-size:.72rem;}
     .nota-local{padding:9px 12px;font-size:.76rem;margin-bottom:12px;}
     table{min-width:0;table-layout:fixed;}
-    th,td{padding:7px 4px;font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-    th:nth-child(1),td:nth-child(1){width:34%;}
-    th:nth-child(2),td:nth-child(2){width:20%;}
-    th:nth-child(3),td:nth-child(3){width:18%;}
-    th:nth-child(4),td:nth-child(4){width:28%;text-align:right;overflow:visible;}
-    .estado{font-size:.6rem;padding:2px 5px;}
-    .ctrl{justify-content:flex-end;gap:3px;}
-    .ctrl button{width:22px;height:22px;font-size:.85rem;border-radius:6px;}
-    .ctrl input{width:34px;padding:3px 2px;font-size:.74rem;border-radius:6px;}
+    th,td{padding:6px 2px;font-size:.66rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    th:nth-child(1),td:nth-child(1){width:24%;}
+    th:nth-child(2),td:nth-child(2){width:13%;}
+    th:nth-child(3),td:nth-child(3){width:12%;}
+    th:nth-child(4),td:nth-child(4){width:15%;overflow:visible;}
+    th:nth-child(5),td:nth-child(5){width:12%;overflow:visible;}
+    th:nth-child(6),td:nth-child(6){width:24%;text-align:right;overflow:visible;}
+    .estado{font-size:.55rem;padding:2px 4px;}
+    .price-input{width:42px;padding:3px 1px;font-size:.66rem;border-radius:6px;}
+    .dto-input{width:34px;padding:3px 1px;font-size:.66rem;border-radius:6px;}
+    .ctrl{justify-content:flex-end;gap:2px;}
+    .ctrl button{width:19px;height:19px;font-size:.78rem;border-radius:5px;}
+    .ctrl input{width:28px;padding:2px 1px;font-size:.66rem;border-radius:5px;}
   }
 </style>
 </head>
@@ -156,8 +164,10 @@
       <thead>
         <tr>
           <th>Producto</th>
-          <th>Categoría</th>
+          <th>Cat.</th>
           <th>Estado</th>
+          <th>Precio €</th>
+          <th>Dto. %</th>
           <th>Stock</th>
         </tr>
       </thead>
@@ -172,11 +182,13 @@
 <script src="js/productos.js"></script>
 <script>
 const STORAGE_KEY = 'coralprint_stock';
+const PRECIOS_KEY = 'coralprint_precios';
 const tbody = document.getElementById('tbody-stock');
 const toastEl = document.getElementById('toast');
 const notaEl = document.getElementById('nota-storage');
 const btnGuardar = document.getElementById('btn-guardar');
 let stockRemoto = {};
+let preciosRemotos = {};
 let categoriaActiva = 'todos';
 let filtroEstado = 'todos'; // 'todos' | 'bajo_agotado' | 'ok' | 'bajo' | 'agotado'
 let hayCambiosSinGuardar = false;
@@ -297,9 +309,32 @@ function leerStockGuardado() {
   }
 }
 
+function leerPreciosGuardados() {
+  try {
+    const local = JSON.parse(localStorage.getItem(PRECIOS_KEY)) || {};
+    return { ...local, ...preciosRemotos };
+  } catch (e) {
+    return { ...preciosRemotos };
+  }
+}
+
 function obtenerStockActual(p, guardados) {
   if (guardados && typeof guardados[p.id] === 'number') return guardados[p.id];
   return typeof p.stock === 'number' ? p.stock : 15;
+}
+
+function obtenerPrecioActual(p, guardados) {
+  if (guardados && guardados[p.id] && typeof guardados[p.id].precio === 'number') {
+    return guardados[p.id].precio;
+  }
+  return typeof p.precio === 'number' ? p.precio : 0;
+}
+
+function obtenerDescuentoActual(p, guardados) {
+  if (guardados && guardados[p.id] && typeof guardados[p.id].descuento === 'number') {
+    return guardados[p.id].descuento;
+  }
+  return typeof p.descuento === 'number' ? p.descuento : 0;
 }
 
 function badgeEstado(s) {
@@ -320,18 +355,28 @@ function ajustar(id, delta) {
   marcarCambiosPendientes(true);
 }
 
+function actualizarPrecioLocal(id) {
+  const pEl = document.getElementById(`precio-${id}`);
+  const dEl = document.getElementById(`dto-${id}`);
+  const precio = Math.max(0, parseFloat(pEl?.value) || 0);
+  const descuento = Math.min(99, Math.max(0, parseInt(dEl?.value, 10) || 0));
+  preciosRemotos[id] = { precio: +precio.toFixed(2), descuento };
+  marcarCambiosPendientes(true);
+}
+
 function renderTabla() {
   if (!tbody) return;
   if (typeof productos === 'undefined' || !Array.isArray(productos)) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="4" style="text-align:center;padding:30px;color:#c0392b;">
+        <td colspan="6" style="text-align:center;padding:30px;color:#c0392b;">
           ⚠️ No se cargó <b>js/productos.js</b>. Asegúrate de abrir <code>admin.html</code> dentro de tu carpeta de CoralPrint junto a <code>index.html</code> y <code>js/productos.js</code>.
         </td>
       </tr>`;
     return;
   }
   const guardados = leerStockGuardado();
+  const preciosGuardados = leerPreciosGuardados();
   const lista = productos.filter(p => {
     if (categoriaActiva !== 'todos' && p.cat !== categoriaActiva) return false;
     const s = obtenerStockActual(p, guardados);
@@ -345,19 +390,23 @@ function renderTabla() {
   if (lista.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="4" style="text-align:center;padding:24px;color:#5a6b8c;">
+        <td colspan="6" style="text-align:center;padding:24px;color:#5a6b8c;">
           No hay productos que coincidan con este filtro.
         </td>
       </tr>`;
   } else {
     tbody.innerHTML = lista.map(p => {
       const s = obtenerStockActual(p, guardados);
+      const pr = obtenerPrecioActual(p, preciosGuardados);
+      const dto = obtenerDescuentoActual(p, preciosGuardados);
       const cat = (typeof INFO_CATS !== 'undefined' && INFO_CATS[p.cat]) ? INFO_CATS[p.cat].titulo : p.cat;
       return `
         <tr>
           <td><b>${p.emoji || '📦'} ${p.nombre}</b></td>
           <td>${cat}</td>
           <td id="estado-${p.id}">${badgeEstado(s)}</td>
+          <td><input type="number" class="price-input" id="precio-${p.id}" min="0" step="0.01" value="${pr.toFixed(2)}" oninput="actualizarPrecioLocal(${p.id})"></td>
+          <td><input type="number" class="dto-input" id="dto-${p.id}" min="0" max="99" value="${dto}" oninput="actualizarPrecioLocal(${p.id})"></td>
           <td>
             <div class="ctrl">
               <button type="button" onclick="ajustar(${p.id}, -1)">−</button>
@@ -377,64 +426,92 @@ async function cargarStockRemoto() {
     return;
   }
   try {
-    const res = await fetch(`${FIREBASE_URL}/stock.json`);
-    if (res.ok) {
-      const data = await res.json();
+    const [resStock, resPrecios] = await Promise.all([
+      fetch(`${FIREBASE_URL}/stock.json`),
+      fetch(`${FIREBASE_URL}/precios.json`)
+    ]);
+    if (resStock.ok) {
+      const data = await resStock.json();
       if (data && typeof data === 'object') {
         stockRemoto = data;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
       }
       if (notaEl) {
-        notaEl.innerHTML = '🟢 <b>Conectado a Firebase:</b> los cambios que guardes se actualizan en tiempo real para todos los clientes.';
+        notaEl.innerHTML = '🟢 <b>Conectado a Firebase:</b> los cambios de stock y precios se actualizan en tiempo real para todos los clientes.';
+      }
+    }
+    if (resPrecios.ok) {
+      const dataP = await resPrecios.json();
+      if (dataP && typeof dataP === 'object') {
+        preciosRemotos = dataP;
+        localStorage.setItem(PRECIOS_KEY, JSON.stringify(dataP));
       }
     }
   } catch (e) {
-    console.warn('No se pudo cargar stock desde Firebase:', e);
+    console.warn('No se pudo cargar datos desde Firebase:', e);
   }
   renderTabla();
 }
 
 async function guardarTodo() {
   const nuevoStock = leerStockGuardado();
+  const nuevosPrecios = leerPreciosGuardados();
   if (typeof productos !== 'undefined' && Array.isArray(productos)) {
     productos.forEach(p => {
       const input = document.getElementById(`stock-${p.id}`);
       if (input) {
         nuevoStock[p.id] = Math.max(0, parseInt(input.value, 10) || 0);
       }
+      const pEl = document.getElementById(`precio-${p.id}`);
+      const dEl = document.getElementById(`dto-${p.id}`);
+      if (pEl || dEl) {
+        const precio = Math.max(0, parseFloat(pEl?.value) || 0);
+        const descuento = Math.min(99, Math.max(0, parseInt(dEl?.value, 10) || 0));
+        nuevosPrecios[p.id] = { precio: +precio.toFixed(2), descuento };
+      }
     });
   }
   stockRemoto = { ...nuevoStock };
+  preciosRemotos = { ...nuevosPrecios };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(nuevoStock));
+  localStorage.setItem(PRECIOS_KEY, JSON.stringify(nuevosPrecios));
 
   if (tieneFirebase()) {
     try {
       const authParam = firebaseToken ? `?auth=${encodeURIComponent(firebaseToken)}` : '';
-      const res = await fetch(`${FIREBASE_URL}/stock.json${authParam}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(nuevoStock)
-      });
-      if (res.ok) {
-        mostrarToast('☁️ Stock guardado en Firebase');
+      const [resStock, resPrecios] = await Promise.all([
+        fetch(`${FIREBASE_URL}/stock.json${authParam}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(nuevoStock)
+        }),
+        fetch(`${FIREBASE_URL}/precios.json${authParam}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(nuevosPrecios)
+        })
+      ]);
+      if (resStock.ok && resPrecios.ok) {
+        mostrarToast('☁️ Stock y precios guardados en Firebase');
       } else {
-        const errData = await res.json().catch(() => ({}));
-        const msgError = errData.error || `Error HTTP ${res.status}`;
-        if (res.status === 401) {
+        const errRes = !resStock.ok ? resStock : resPrecios;
+        const errData = await errRes.json().catch(() => ({}));
+        const msgError = errData.error || `Error HTTP ${errRes.status}`;
+        if (errRes.status === 401) {
           sessionStorage.removeItem('coralprint_id_token');
           firebaseToken = '';
           document.getElementById('pin-overlay').style.display = 'flex';
           mostrarToast('🔒 Sesión caducada, vuelve a iniciar sesión');
         } else {
           mostrarToast(`⚠️ Firebase: ${msgError}`);
-          console.error('Error Firebase:', res.status, errData);
+          console.error('Error Firebase:', errRes.status, errData);
         }
       }
     } catch (e) {
       mostrarToast('⚠️ Guardado local (sin conexión a Firebase)');
     }
   } else {
-    mostrarToast('✅ Stock guardado localmente');
+    mostrarToast('✅ Stock y precios guardados localmente');
   }
   marcarCambiosPendientes(false);
   renderTabla();

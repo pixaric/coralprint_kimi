@@ -20,6 +20,7 @@ let carrito = [];
 let categoriaActiva = 'todos';
 let subcatsActivas = new Set();
 let stockRemoto = {};
+let preciosRemotos = {};
 
 /* ---------- SUBCATEGORÍAS (automáticas por nombre o campo p.tipo) ---------- */
 const SUBCATEGORIAS = [
@@ -98,17 +99,33 @@ function renderSubcatsModal(){
 }
 
 /* ---------- PRECIO FINAL (con descuento) ---------- */
+function obtenerPrecioBase(p){
+  if (preciosRemotos[p.id] && typeof preciosRemotos[p.id].precio === 'number') {
+    return preciosRemotos[p.id].precio;
+  }
+  return p.precio;
+}
+function obtenerDescuento(p){
+  if (preciosRemotos[p.id] && typeof preciosRemotos[p.id].descuento === 'number') {
+    return preciosRemotos[p.id].descuento;
+  }
+  return p.descuento || 0;
+}
 function precioFinal(p){
-  return p.descuento ? +(p.precio * (1 - p.descuento/100)).toFixed(2) : p.precio;
+  const base = obtenerPrecioBase(p);
+  const dto = obtenerDescuento(p);
+  return dto ? +(base * (1 - dto/100)).toFixed(2) : base;
 }
 function fmt(precio){ return '€' + Number(precio).toFixed(2); }
 
 /* HTML del bloque de precio: final grande + tachado + % si aplica */
 function htmlPrecios(p){
+  const base = obtenerPrecioBase(p);
+  const dto = obtenerDescuento(p);
   let h = `<span class="precio">${fmt(precioFinal(p))} <small>EUR</small></span>`;
-  if(p.descuento){
-    h += `<span class="precio-old">${fmt(p.precio)}</span>
-          <span class="desc-pct">-${p.descuento}%</span>`;
+  if(dto > 0){
+    h += `<span class="precio-old">${fmt(base)}</span>
+          <span class="desc-pct">-${dto}%</span>`;
   }
   return h;
 }
@@ -124,18 +141,34 @@ function obtenerStock(p){
 }
 
 async function cargarStockFirebase(){
+  try {
+    const localPrecios = JSON.parse(localStorage.getItem('coralprint_precios')) || {};
+    if (localPrecios && typeof localPrecios === 'object') preciosRemotos = localPrecios;
+  } catch (e) {}
+
   if (typeof FIREBASE_URL === 'undefined' || !FIREBASE_URL) return;
   try {
-    const res = await fetch(`${FIREBASE_URL}/stock.json`);
-    if (!res.ok) return;
-    const data = await res.json();
-    if (data && typeof data === 'object') {
-      stockRemoto = data;
-      localStorage.setItem('coralprint_stock', JSON.stringify(data));
-      renderProductos();
+    const [resStock, resPrecios] = await Promise.all([
+      fetch(`${FIREBASE_URL}/stock.json`),
+      fetch(`${FIREBASE_URL}/precios.json`)
+    ]);
+    if (resStock.ok) {
+      const data = await resStock.json();
+      if (data && typeof data === 'object') {
+        stockRemoto = data;
+        localStorage.setItem('coralprint_stock', JSON.stringify(data));
+      }
     }
+    if (resPrecios.ok) {
+      const dataP = await resPrecios.json();
+      if (dataP && typeof dataP === 'object') {
+        preciosRemotos = dataP;
+        localStorage.setItem('coralprint_precios', JSON.stringify(dataP));
+      }
+    }
+    renderProductos();
   } catch (e) {
-    console.warn('No se pudo cargar stock desde Firebase:', e);
+    console.warn('No se pudo cargar datos desde Firebase:', e);
   }
 }
 
