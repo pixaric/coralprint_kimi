@@ -31,6 +31,8 @@ header{position:sticky;top:0;z-index:60;background:rgba(255,255,255,.94);backdro
 @keyframes flujo{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
 .hero-card h1{font-size:clamp(1.7rem,4vw,2.8rem);margin-bottom:12px;text-shadow:0 3px 10px rgba(0,0,0,.25);}
 .hero-card p{font-size:1.02rem;opacity:.95;max-width:640px;margin:auto;}
+.btn-compartir{margin-top:18px;border:2px solid rgba(255,255,255,.75);background:rgba(255,255,255,.18);backdrop-filter:blur(6px);color:#fff;padding:10px 22px;border-radius:50px;font-size:.92rem;font-weight:700;cursor:pointer;transition:.25s;box-shadow:0 6px 18px rgba(0,0,0,.18);}
+.btn-compartir:hover{background:#fff;color:var(--azul);transform:translateY(-2px) scale(1.03);}
 
 /* ---------- FILTROS DE CATEGORÍA ---------- */
 .filtros{max-width:1200px;margin:6px auto 4px;padding:0 20px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
@@ -89,16 +91,17 @@ header{position:sticky;top:0;z-index:60;background:rgba(255,255,255,.94);backdro
 .agregar:disabled{background:#cbd5e1;color:#64748b;cursor:not-allowed;filter:none;transform:none;}
 
 /* ---------- LIGHTBOX ---------- */
-.lightbox{position:fixed;inset:0;background:rgba(8,15,40,.88);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:150;padding:20px;}
+.lightbox{position:fixed;inset:0;background:rgba(8,15,40,.88);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:150;padding:16px;overflow-y:auto;}
 .lightbox.abierto{display:flex;}
-.lb-inner{position:relative;width:100%;max-width:720px;animation:aparecer .35s ease;}
+.lb-inner{position:relative;width:100%;max-width:600px;max-height:92vh;display:flex;flex-direction:column;animation:aparecer .35s ease;}
 @keyframes aparecer{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
-.lb-carousel{position:relative;height:min(70vh,520px);border-radius:24px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5);}
-.lb-carousel .slide{font-size:11rem;cursor:default;}
-.lb-info{background:#fff;border-radius:18px;margin-top:14px;padding:16px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
-.lb-info h3{font-size:1.15rem;flex:1;min-width:180px;}
-.lb-cerrar{position:absolute;top:-14px;right:-14px;width:40px;height:40px;border-radius:50%;border:none;background:var(--rosa);color:#fff;font-size:1.15rem;font-weight:800;cursor:pointer;box-shadow:0 6px 16px rgba(255,45,149,.5);transition:.2s;z-index:10;}
-.lb-cerrar:hover{transform:scale(1.12) rotate(90deg);}
+.lb-carousel{position:relative;height:min(55vh,420px);border-radius:20px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.5);flex-shrink:0;}
+.lb-carousel .slide{font-size:8rem;cursor:default;}
+.lb-carousel .slide img{width:100%;height:100%;object-fit:contain;background:#0f172a;}
+.lb-info{background:#fff;border-radius:18px;margin-top:12px;padding:14px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.lb-info h3{font-size:1.05rem;flex:1;min-width:160px;}
+.lb-cerrar{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:50%;border:2px solid #fff;background:var(--rosa);color:#fff;font-size:1.1rem;font-weight:800;cursor:pointer;box-shadow:0 6px 16px rgba(255,45,149,.5);transition:.2s;z-index:20;display:flex;align-items:center;justify-content:center;}
+.lb-cerrar:hover{transform:scale(1.1) rotate(90deg);}
 
 /* ---------- MODAL CARRITO ---------- */
 .overlay{position:fixed;inset:0;background:rgba(10,20,50,.55);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:100;padding:16px;}
@@ -169,11 +172,13 @@ footer b{background:linear-gradient(90deg,var(--azul),var(--rosa));-webkit-backg
 .filtro-btn{padding:8px 13px;font-size:.78rem;}
 .badge-top{font-size:.52rem;padding:4px 8px;top:8px;right:8px;}
 .agregar{padding:9px;font-size:.75rem;}
-.logo{width:44px;height:44px;}
-.nombre{font-size:1.05rem;}
-.eslogan{display:none;}
+.logo{width:40px;height:40px;}
+.nombre{font-size:1.02rem;line-height:1.1;}
+.eslogan{display:block;font-size:.52rem;letter-spacing:1.2px;margin-top:2px;}
+.lb-carousel{height:min(46vh,320px);}
+.lb-carousel .slide{font-size:5.5rem;}
 .carrito-btn{padding:9px 13px;font-size:.85rem;}
 .carrito-btn .txt{display:none;}
-.sociales a{width:34px;height:34px;}
-.sociales svg{width:16px;height:16px;}
+.sociales a{width:32px;height:32px;}
+.sociales svg{width:15px;height:15px;}
 }

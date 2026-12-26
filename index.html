@@ -33,6 +33,7 @@
   <div class="hero-card">
     <h1>✨ Sublimación & Impresión profesional</h1>
     <p>Personalizados, productos de catálogo e impresión fotográfica desde 10×15 hasta A3. Agrega al carrito y envía tu pedido por WhatsApp.</p>
+    <button type="button" class="btn-compartir" onclick="compartirWeb()">🔗 Compartir esta web</button>
   </div>
 </section>
 
@@ -93,7 +94,27 @@
 
 <div class="toast" id="toast"></div>
 
-<footer>Hecho con 💙 por <b>CoralPrint</b> — Tus ideas, en colores reales</footer>
+<!-- MODAL POLÍTICA DE PRIVACIDAD -->
+<div class="overlay" id="overlayPrivacidad" onclick="if(event.target===this)cerrarPrivacidad()">
+  <div class="modal">
+    <div class="mheader">
+      <h3>🔒 Política de Privacidad</h3>
+      <button class="cerrar" onclick="cerrarPrivacidad()">✕</button>
+    </div>
+    <div class="items" style="font-size:.9rem;line-height:1.55;color:#42526e;">
+      <p style="margin-bottom:10px;">En <b>CoralPrint</b> respetamos y protegemos tu privacidad:</p>
+      <p style="margin-bottom:10px;"><b>1. Datos que recopilamos:</b> Esta web no almacena tus datos personales en servidores propios ni requiere registro. El nombre que escribes en el carrito solo se utiliza para generar el mensaje de pedido que tú mismo envías por WhatsApp.</p>
+      <p style="margin-bottom:10px;"><b>2. Almacenamiento local:</b> Utilizamos <code>localStorage</code> del navegador únicamente para recordar el carrito o la configuración de stock local en tu dispositivo.</p>
+      <p style="margin-bottom:10px;"><b>3. Enlaces externos:</b> Al pulsar en WhatsApp, Facebook o TikTok serás redirigido a sus plataformas oficiales, regidas por sus propias políticas de privacidad.</p>
+      <p><b>4. Contacto:</b> Si tienes dudas sobre tus datos o deseas solicitar cualquier aclaración, puedes escribirnos directamente a través del botón flotante de WhatsApp.</p>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Hecho con 💙 por <b>CoralPrint</b> — Tus ideas, en colores reales ·
+  <a href="#" onclick="event.preventDefault();abrirPrivacidad()" style="color:var(--azul);text-decoration:underline;font-weight:600;">Política de Privacidad</a>
+</footer>
 
 <script src="js/productos.js"></script>
 <script src="js/app.js"></script>

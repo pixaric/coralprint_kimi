@@ -37,6 +37,10 @@ function htmlPrecios(p){
 
 /* Etiqueta de stock junto al precio */
 function obtenerStock(p){
+  try {
+    const guardados = JSON.parse(localStorage.getItem('coralprint_stock')) || {};
+    if (typeof guardados[p.id] === 'number') return guardados[p.id];
+  } catch (e) {}
   return typeof p.stock === 'number' ? p.stock : 15;
 }
 
@@ -146,7 +150,33 @@ function abrirLightbox(id){
   document.body.style.overflow = 'hidden';
 }
 function cerrarLightbox(){ lightbox.classList.remove('abierto'); document.body.style.overflow=''; }
-document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ cerrarLightbox(); cerrarCarrito(); } });
+function abrirPrivacidad(){ const el = document.getElementById('overlayPrivacidad'); if(el) el.classList.add('abierto'); }
+function cerrarPrivacidad(){ const el = document.getElementById('overlayPrivacidad'); if(el) el.classList.remove('abierto'); }
+document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ cerrarLightbox(); cerrarCarrito(); cerrarPrivacidad(); } });
+
+/* ---------- COMPARTIR WEB ---------- */
+function compartirWeb(){
+  const datos = {
+    title: 'CoralPrint — Tus ideas, en colores reales',
+    text: '¡Mira el catálogo de sublimación e impresión profesional de CoralPrint!',
+    url: window.location.href
+  };
+  if(navigator.share){
+    navigator.share(datos).catch(()=>{});
+  } else {
+    const tmp = document.createElement('textarea');
+    tmp.value = window.location.href;
+    document.body.appendChild(tmp);
+    tmp.select();
+    try {
+      document.execCommand('copy');
+      mostrarToast('🔗 Enlace copiado para compartir');
+    } catch (e) {
+      mostrarToast('⚠️ No se pudo copiar el enlace', true);
+    }
+    document.body.removeChild(tmp);
+  }
+}
 
 /* ---------- CARRITO ---------- */
 function agregar(id, btn, cantidad){
