@@ -19,6 +19,7 @@ const btnTop = document.getElementById('btn-top');
 let carrito = [];
 let categoriaActiva = 'todos';
 let subcatsActivas = new Set();
+let stockRemoto = {};
 
 /* ---------- SUBCATEGORÍAS (automáticas por nombre o campo p.tipo) ---------- */
 const SUBCATEGORIAS = [
@@ -114,6 +115,7 @@ function htmlPrecios(p){
 
 /* Etiqueta de stock junto al precio */
 function obtenerStock(p){
+  if (typeof stockRemoto[p.id] === 'number') return stockRemoto[p.id];
   try {
     const guardados = JSON.parse(localStorage.getItem('coralprint_stock')) || {};
     if (typeof guardados[p.id] === 'number') return guardados[p.id];
@@ -121,11 +123,52 @@ function obtenerStock(p){
   return typeof p.stock === 'number' ? p.stock : 15;
 }
 
+async function cargarStockFirebase(){
+  if (typeof FIREBASE_URL === 'undefined' || !FIREBASE_URL) return;
+  try {
+    const res = await fetch(`${FIREBASE_URL}/stock.json`);
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && typeof data === 'object') {
+      stockRemoto = data;
+      localStorage.setItem('coralprint_stock', JSON.stringify(data));
+      renderProductos();
+    }
+  } catch (e) {
+    console.warn('No se pudo cargar stock desde Firebase:', e);
+  }
+}
+
 function htmlStock(p){
   const s = obtenerStock(p);
   if(s <= 0) return `<span class="stock-badge agotado">❌ Agotado</span>`;
   const cls = s <= 5 ? 'stock-badge bajo' : 'stock-badge';
   return `<span class="${cls}">📦 Stock: ${s}</span>`;
+}
+
+async function descontarStockCarrito(){
+  try {
+    const guardados = JSON.parse(localStorage.getItem('coralprint_stock')) || {};
+    const actualizaciones = {};
+    carrito.forEach(item => {
+      const actual = obtenerStock(item);
+      const nuevo = Math.max(0, actual - item.cant);
+      guardados[item.id] = nuevo;
+      stockRemoto[item.id] = nuevo;
+      actualizaciones[item.id] = nuevo;
+    });
+    localStorage.setItem('coralprint_stock', JSON.stringify(guardados));
+
+    if (typeof FIREBASE_URL !== 'undefined' && FIREBASE_URL) {
+      await fetch(`${FIREBASE_URL}/stock.json`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(actualizaciones)
+      });
+    }
+  } catch (e) {
+    console.warn('Error al actualizar stock:', e);
+  }
 }
 
 /* Soporta imágenes reales: si el slide trae "img" usa <img>, si trae "bg" usa degradado+emoji */
@@ -376,6 +419,14 @@ function enviarWhatsApp(){
   const totalNum = carrito.reduce((s,i)=>s+precioFinal(i)*i.cant,0);
   const mensaje = `¡Hola CoralPrint! 👋\nSoy *${nombre}* y quiero hacer este pedido:\n\n${lineas.join('\n')}\n\n💰 Total: ${fmt(totalNum)}\n\n¿Me confirman disponibilidad? ¡Gracias!`;
   window.open(`https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(mensaje)}`,'_blank');
+
+  // Restar stock, vaciar carrito y actualizar la vista
+  descontarStockCarrito();
+  carrito = [];
+  actualizar();
+  renderProductos();
+  cerrarCarrito();
+  mostrarToast('✅ Pedido enviado y stock actualizado');
 }
 
 nombreInput.addEventListener('keydown', e=>{ if(e.key==='Enter') enviarWhatsApp(); });
@@ -416,3 +467,4 @@ function mostrarToast(msg, esError=false){
 renderProductos();
 actualizar();
 cargarRedes();
+cargarStockFirebase();
