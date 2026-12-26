@@ -56,6 +56,9 @@ const productos = [
   {id:105, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
+  {id:105, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'',
+   imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
+         {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
 
   /* ═══════════════ 150–199 · ☕ TAZAS ═══════════════ */
   // Pega aquí tus tazas (id: 150, 151, 152...)
