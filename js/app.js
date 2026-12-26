@@ -364,6 +364,8 @@ function abrirLightbox(id){
   lbCarousel.dataset.cid = 'lb-' + id;
   lbCarousel.innerHTML = slidesHTML(p, 'lb');
   document.getElementById('lbNombre').textContent = p.emoji + ' ' + obtenerNombre(p);
+  const lbDescEl = document.getElementById('lbDesc');
+  if (lbDescEl) lbDescEl.textContent = obtenerDesc(p);
   document.getElementById('lbPrecio').innerHTML = htmlPrecios(p);
   const btn = document.getElementById('lbAgregar');
   btn.disabled = agotado;
