@@ -411,7 +411,7 @@ async function guardarTodo() {
     try {
       const authParam = firebaseToken ? `?auth=${encodeURIComponent(firebaseToken)}` : '';
       const res = await fetch(`${FIREBASE_URL}/stock.json${authParam}`, {
-        method: 'PUT',
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(nuevoStock)
       });
@@ -421,7 +421,7 @@ async function guardarTodo() {
         sessionStorage.removeItem('coralprint_id_token');
         firebaseToken = '';
         document.getElementById('pin-overlay').style.display = 'flex';
-        mostrarToast('🔒 Sesión caducada, vuelve a iniciar sesión');
+        mostrarToast('🔒 Sin permiso en Firebase (revisa tu UID en Reglas o vuelve a entrar)');
       } else {
         mostrarToast('⚠️ Error al guardar en Firebase');
       }
