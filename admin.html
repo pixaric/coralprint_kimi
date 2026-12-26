@@ -62,12 +62,12 @@
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:#1b2a4a;color:#fff;padding:12px 22px;border-radius:50px;font-size:.9rem;font-weight:600;opacity:0;pointer-events:none;transition:.3s;z-index:200;}
   .toast.mostrar{opacity:1;transform:translateX(-50%) translateY(0);}
 
-  /* ---------- PANTALLA DE BLOQUEO (PIN) ---------- */
+  /* ---------- PANTALLA DE BLOQUEO (LOGIN) ---------- */
   .pin-overlay{position:fixed;inset:0;background:rgba(11,61,145,.92);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;z-index:500;padding:16px;}
   .pin-card{background:#fff;border-radius:24px;padding:28px 24px;width:100%;max-width:340px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35);}
   .pin-card h2{font-size:1.25rem;margin-bottom:6px;color:var(--azul);}
   .pin-card p{font-size:.84rem;color:#5a6b8c;margin-bottom:16px;}
-  .pin-input{width:100%;text-align:center;font-size:1.4rem;letter-spacing:8px;font-weight:800;padding:12px;border:2px solid #dfe8fa;border-radius:14px;outline:none;margin-bottom:12px;}
+  .pin-input{width:100%;text-align:left;font-size:.95rem;font-weight:600;padding:12px 14px;border:2px solid #dfe8fa;border-radius:12px;outline:none;margin-bottom:10px;}
   .pin-input:focus{border-color:var(--azul2);}
   .pin-error{color:#c0392b;font-size:.8rem;font-weight:700;min-height:18px;margin-bottom:8px;}
 
@@ -99,14 +99,15 @@
 </head>
 <body>
 
-<!-- PANTALLA DE BLOQUEO POR PIN -->
+<!-- PANTALLA DE LOGIN REAL (FIREBASE AUTH) -->
 <div class="pin-overlay" id="pin-overlay">
   <div class="pin-card">
-    <h2>🔒 Acceso protegido</h2>
-    <p>Introduce tu PIN para gestionar el stock de CoralPrint</p>
-    <input type="password" inputmode="numeric" maxlength="6" class="pin-input" id="pin-input" placeholder="••••" onkeydown="if(event.key==='Enter')verificarPin()">
+    <h2>🔒 Acceso Administrador</h2>
+    <p>Inicia sesión con tu cuenta de Firebase para gestionar el stock de CoralPrint</p>
+    <input type="email" class="pin-input" id="login-email" placeholder="Tu correo electrónico" autocomplete="username">
+    <input type="password" class="pin-input" id="login-pass" placeholder="Tu contraseña" autocomplete="current-password" onkeydown="if(event.key==='Enter')iniciarSesion()">
     <div class="pin-error" id="pin-error"></div>
-    <button type="button" class="btn btn-volver" style="width:100%;justify-content:center;" onclick="verificarPin()">Entrar al panel</button>
+    <button type="button" class="btn btn-volver" id="btn-login" style="width:100%;justify-content:center;" onclick="iniciarSesion()">Entrar al panel</button>
   </div>
 </div>
 
@@ -170,7 +171,6 @@
 <!-- Conecta con tu catálogo y tu variable FIREBASE_URL -->
 <script src="js/productos.js"></script>
 <script>
-const ADMIN_PIN = '1234'; // ← Cambia este PIN por el tuyo
 const STORAGE_KEY = 'coralprint_stock';
 const tbody = document.getElementById('tbody-stock');
 const toastEl = document.getElementById('toast');
@@ -180,24 +180,48 @@ let stockRemoto = {};
 let categoriaActiva = 'todos';
 let filtroEstado = 'todos'; // 'todos' | 'bajo_agotado' | 'ok' | 'bajo' | 'agotado'
 let hayCambiosSinGuardar = false;
+let firebaseToken = sessionStorage.getItem('coralprint_id_token') || '';
 
-/* ---------- 5. ACCESO POR PIN ---------- */
-function verificarPin() {
-  const inp = document.getElementById('pin-input');
+/* ---------- 5. LOGIN REAL CON FIREBASE AUTH ---------- */
+async function iniciarSesion() {
+  const email = document.getElementById('login-email')?.value.trim() || '';
+  const password = document.getElementById('login-pass')?.value || '';
   const err = document.getElementById('pin-error');
-  if (!inp) return;
-  if (inp.value === ADMIN_PIN) {
-    sessionStorage.setItem('coralprint_admin_auth', '1');
-    document.getElementById('pin-overlay').style.display = 'none';
-    if (err) err.textContent = '';
-  } else {
-    if (err) err.textContent = 'PIN incorrecto';
-    inp.value = '';
-    inp.focus();
+  const btn = document.getElementById('btn-login');
+  if (!email || !password) {
+    if (err) err.textContent = 'Escribe tu correo y contraseña';
+    return;
+  }
+  if (typeof FIREBASE_API_KEY === 'undefined' || !FIREBASE_API_KEY.trim()) {
+    if (err) err.textContent = 'Falta FIREBASE_API_KEY en js/productos.js';
+    return;
+  }
+  if (btn) { btn.disabled = true; btn.textContent = 'Verificando...'; }
+  if (err) err.textContent = '';
+
+  try {
+    const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(FIREBASE_API_KEY)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, returnSecureToken: true })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.idToken) {
+      if (err) err.textContent = 'Correo o contraseña incorrectos';
+    } else {
+      firebaseToken = data.idToken;
+      sessionStorage.setItem('coralprint_id_token', firebaseToken);
+      document.getElementById('pin-overlay').style.display = 'none';
+      cargarStockRemoto();
+    }
+  } catch (e) {
+    if (err) err.textContent = 'Error de conexión con Firebase';
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Entrar al panel'; }
   }
 }
 
-if (sessionStorage.getItem('coralprint_admin_auth') === '1') {
+if (firebaseToken) {
   const overlayPin = document.getElementById('pin-overlay');
   if (overlayPin) overlayPin.style.display = 'none';
 }
@@ -385,13 +409,19 @@ async function guardarTodo() {
 
   if (tieneFirebase()) {
     try {
-      const res = await fetch(`${FIREBASE_URL}/stock.json`, {
+      const authParam = firebaseToken ? `?auth=${encodeURIComponent(firebaseToken)}` : '';
+      const res = await fetch(`${FIREBASE_URL}/stock.json${authParam}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(nuevoStock)
       });
       if (res.ok) {
         mostrarToast('☁️ Stock guardado en Firebase');
+      } else if (res.status === 401 || res.status === 403) {
+        sessionStorage.removeItem('coralprint_id_token');
+        firebaseToken = '';
+        document.getElementById('pin-overlay').style.display = 'flex';
+        mostrarToast('🔒 Sesión caducada, vuelve a iniciar sesión');
       } else {
         mostrarToast('⚠️ Error al guardar en Firebase');
       }
