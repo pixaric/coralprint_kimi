@@ -203,4 +203,22 @@ footer b{background:linear-gradient(90deg,var(--azul),var(--rosa));-webkit-backg
 .carrito-btn .txt{display:none;}
 .sociales a{width:32px;height:32px;}
 .sociales svg{width:15px;height:15px;}
+
+/* Modal adaptado a cualquier pantalla de móvil y botones más compactos */
+.overlay{padding:10px;}
+.modal{max-height:92vh;border-radius:18px;}
+.modal .mheader{padding:12px 14px;}
+.modal .mheader h3{font-size:1.05rem;}
+.cerrar{width:30px;height:30px;font-size:.9rem;}
+.items{padding:12px 14px;}
+.pie{padding:12px 14px;}
+.buscador-box input{padding:9px 12px;font-size:.88rem;}
+.filtros-sub{font-size:.76rem;margin-bottom:8px;}
+.subcats-grid{grid-template-columns:repeat(2,1fr);gap:6px;}
+.subcat-item{padding:7px 8px;gap:5px;font-size:.76rem;border-radius:10px;}
+.subcat-item input{width:14px;height:14px;flex-shrink:0;}
+.subcat-count{font-size:.68rem;padding:2px 6px;}
+.filtros-acciones{gap:8px;}
+.btn-limpiar-filtros,.btn-aplicar-filtros{padding:9px 10px;font-size:.8rem;border-radius:10px;}
+.filtro-buscar-btn{width:100%;justify-content:center;}
 }
