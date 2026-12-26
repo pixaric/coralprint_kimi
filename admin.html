@@ -107,8 +107,8 @@
   .edit-field{display:flex;flex-direction:column;gap:4px;}
   .edit-field.full{grid-column:1 / -1;}
   .edit-field label{font-size:.76rem;font-weight:700;color:#5a6b8c;}
-  .edit-field input{width:100%;padding:9px 11px;border:2px solid #dfe8fa;border-radius:10px;font-size:.88rem;font-weight:700;color:var(--texto);outline:none;}
-  .edit-field input:focus{border-color:var(--azul2);}
+  .edit-field input,.edit-field textarea{width:100%;padding:9px 11px;border:2px solid #dfe8fa;border-radius:10px;font-size:.88rem;font-weight:700;color:var(--texto);outline:none;font-family:inherit;resize:vertical;}
+  .edit-field input:focus,.edit-field textarea:focus{border-color:var(--azul2);}
   .edit-preview{background:#f0f6ff;border:1px solid #d4e3fc;border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;font-size:.86rem;font-weight:700;color:var(--azul);margin-top:4px;}
 
   /* ---------- PANTALLA DE BLOQUEO (LOGIN) ---------- */
@@ -248,6 +248,10 @@
           <label for="edit-nombre">Nombre del producto</label>
           <input type="text" id="edit-nombre" maxlength="80">
         </div>
+        <div class="edit-field full">
+          <label for="edit-desc">Descripción</label>
+          <textarea id="edit-desc" rows="2" maxlength="200" placeholder="Descripción corta del producto"></textarea>
+        </div>
         <div class="edit-field">
           <label for="edit-coste">Compra € (privado)</label>
           <input type="number" id="edit-coste" min="0" step="0.01" oninput="actualizarPreviewModal()">
@@ -292,6 +296,7 @@ const STORAGE_KEY = 'coralprint_stock';
 const PRECIOS_KEY = 'coralprint_precios';
 const COSTES_KEY = 'coralprint_costes';
 const NOMBRES_KEY = 'coralprint_nombres';
+const DESCS_KEY = 'coralprint_descs';
 const PEDIDOS_KEY = 'coralprint_pedidos';
 const tbody = document.getElementById('tbody-stock');
 const toastEl = document.getElementById('toast');
@@ -301,6 +306,7 @@ let stockRemoto = {};
 let preciosRemotos = {};
 let costesRemotos = {};
 let nombresRemotos = {};
+let descsRemotas = {};
 let pedidosRemotos = {};
 let editandoId = null;
 let categoriaActiva = 'todos';
@@ -467,6 +473,22 @@ function obtenerNombreActual(p, guardados) {
   return p.nombre;
 }
 
+function leerDescsGuardadas() {
+  try {
+    const local = JSON.parse(localStorage.getItem(DESCS_KEY)) || {};
+    return { ...local, ...descsRemotas };
+  } catch (e) {
+    return { ...descsRemotas };
+  }
+}
+
+function obtenerDescActual(p, guardados) {
+  if (guardados && typeof guardados[p.id] === 'string') {
+    return guardados[p.id];
+  }
+  return p.desc || '';
+}
+
 function abrirModalProducto(id) {
   if (typeof productos === 'undefined' || !Array.isArray(productos)) return;
   const p = productos.find(x => x.id === id);
@@ -477,9 +499,11 @@ function abrirModalProducto(id) {
   const dto = obtenerDescuentoActual(p, leerPreciosGuardados());
   const coste = obtenerCosteActual(p, leerCostesGuardados());
   const nombre = obtenerNombreActual(p, leerNombresGuardados());
+  const desc = obtenerDescActual(p, leerDescsGuardadas());
 
   document.getElementById('edit-titulo').textContent = `✏️ ${p.emoji || '📦'} Editar producto`;
   document.getElementById('edit-nombre').value = nombre;
+  document.getElementById('edit-desc').value = desc;
   document.getElementById('edit-coste').value = coste.toFixed(2);
   document.getElementById('edit-precio').value = pr.toFixed(2);
   document.getElementById('edit-dto').value = dto;
@@ -503,12 +527,14 @@ function actualizarPreviewModal() {
 function aplicarEdicionProducto() {
   if (editandoId === null) return;
   const nombre = (document.getElementById('edit-nombre')?.value || '').trim();
+  const desc = (document.getElementById('edit-desc')?.value || '').trim();
   const coste = +Math.max(0, parseFloat(document.getElementById('edit-coste')?.value) || 0).toFixed(2);
   const precio = +Math.max(0, parseFloat(document.getElementById('edit-precio')?.value) || 0).toFixed(2);
   const descuento = Math.min(99, Math.max(0, parseInt(document.getElementById('edit-dto')?.value, 10) || 0));
   const stock = Math.max(0, parseInt(document.getElementById('edit-stock')?.value, 10) || 0);
 
   if (nombre) nombresRemotos[editandoId] = nombre;
+  descsRemotas[editandoId] = desc;
   costesRemotos[editandoId] = coste;
   preciosRemotos[editandoId] = { precio, descuento };
   stockRemoto[editandoId] = stock;
@@ -885,11 +911,12 @@ async function cargarStockRemoto() {
   }
   try {
     const authParam = firebaseToken ? `?auth=${encodeURIComponent(firebaseToken)}` : '';
-    const [resStock, resPrecios, resCostes, resNombres, resPedidos] = await Promise.all([
+    const [resStock, resPrecios, resCostes, resNombres, resDescs, resPedidos] = await Promise.all([
       fetch(`${FIREBASE_URL}/stock.json`),
       fetch(`${FIREBASE_URL}/precios.json`),
       firebaseToken ? fetch(`${FIREBASE_URL}/costes.json${authParam}`) : Promise.resolve(null),
       fetch(`${FIREBASE_URL}/nombres.json`),
+      fetch(`${FIREBASE_URL}/descripciones.json`),
       firebaseToken ? fetch(`${FIREBASE_URL}/pedidos.json${authParam}`) : Promise.resolve(null)
     ]);
     if (resStock.ok) {
@@ -923,6 +950,13 @@ async function cargarStockRemoto() {
         localStorage.setItem(NOMBRES_KEY, JSON.stringify(dataN));
       }
     }
+    if (resDescs && resDescs.ok) {
+      const dataD = await resDescs.json();
+      if (dataD && typeof dataD === 'object') {
+        descsRemotas = dataD;
+        localStorage.setItem(DESCS_KEY, JSON.stringify(dataD));
+      }
+    }
     if (resPedidos && resPedidos.ok) {
       const dataPed = await resPedidos.json();
       if (dataPed && typeof dataPed === 'object') {
@@ -950,6 +984,7 @@ async function guardarTodo() {
   const nuevosPrecios = leerPreciosGuardados();
   const nuevosCostes = leerCostesGuardados();
   const nuevosNombres = leerNombresGuardados();
+  const nuevasDescs = leerDescsGuardadas();
   if (typeof productos !== 'undefined' && Array.isArray(productos)) {
     productos.forEach(p => {
       const input = document.getElementById(`stock-${p.id}`);
@@ -962,15 +997,17 @@ async function guardarTodo() {
   preciosRemotos = { ...nuevosPrecios };
   costesRemotos = { ...nuevosCostes };
   nombresRemotos = { ...nuevosNombres };
+  descsRemotas = { ...nuevasDescs };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(nuevoStock));
   localStorage.setItem(PRECIOS_KEY, JSON.stringify(nuevosPrecios));
   localStorage.setItem(COSTES_KEY, JSON.stringify(nuevosCostes));
   localStorage.setItem(NOMBRES_KEY, JSON.stringify(nuevosNombres));
+  localStorage.setItem(DESCS_KEY, JSON.stringify(nuevasDescs));
 
   if (tieneFirebase()) {
     try {
       const authParam = firebaseToken ? `?auth=${encodeURIComponent(firebaseToken)}` : '';
-      const [resStock, resPrecios, resCostes, resNombres] = await Promise.all([
+      const [resStock, resPrecios, resCostes, resNombres, resDescs] = await Promise.all([
         fetch(`${FIREBASE_URL}/stock.json${authParam}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
@@ -992,29 +1029,29 @@ async function guardarTodo() {
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(nuevosNombres)
             })
+          : Promise.resolve({ ok: true }),
+        Object.keys(nuevasDescs).length > 0
+          ? fetch(`${FIREBASE_URL}/descripciones.json${authParam}`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(nuevasDescs)
+            })
           : Promise.resolve({ ok: true })
       ]);
-      if (resStock.ok && resPrecios.ok && resCostes.ok && resNombres.ok) {
-        mostrarToast('☁️ Stock, precios, costes y nombres guardados');
+      if (resStock.ok && resPrecios.ok && resCostes.ok && resNombres.ok && resDescs.ok) {
+        mostrarToast('☁️ Todos los cambios guardados en Firebase');
       } else {
-        const errRes = !resStock.ok ? resStock : (!resPrecios.ok ? resPrecios : (!resCostes.ok ? resCostes : resNombres));
+        const errRes = !resStock.ok ? resStock : (!resPrecios.ok ? resPrecios : (!resCostes.ok ? resCostes : (!resNombres.ok ? resNombres : resDescs)));
         const errData = await errRes.json().catch(() => ({}));
         const msgError = errData.error || `Error HTTP ${errRes.status}`;
-        if (errRes.status === 401) {
-          sessionStorage.removeItem('coralprint_id_token');
-          firebaseToken = '';
-          document.getElementById('pin-overlay').style.display = 'flex';
-          mostrarToast('🔒 Sesión caducada, vuelve a iniciar sesión');
-        } else {
-          mostrarToast(`⚠️ Firebase: ${msgError}`);
-          console.error('Error Firebase:', errRes.status, errData);
-        }
+        mostrarToast(`⚠️ Firebase: ${msgError}`);
+        console.error('Error Firebase:', errRes.status, errData);
       }
     } catch (e) {
       mostrarToast('⚠️ Guardado local (sin conexión a Firebase)');
     }
   } else {
-    mostrarToast('✅ Stock, precios y costes guardados localmente');
+    mostrarToast('✅ Cambios guardados localmente');
   }
   marcarCambiosPendientes(false);
   renderTabla();
