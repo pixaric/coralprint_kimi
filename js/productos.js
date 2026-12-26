@@ -14,10 +14,11 @@ const REDES = {
 };
 
 const BADGES = {
-  nuevo:     {texto:'✨ Nuevo',       cls:'nuevo'},
-  vendido:   {texto:'🔥 Más vendido', cls:'vendido'},
-  oferta:    {texto:'🏷️ Oferta',      cls:'oferta'},
-  exclusivo: {texto:'💎 Exclusivo',   cls:'exclusivo'},
+  nuevo:        {texto:'✨ Nuevo',        cls:'nuevo'},
+  vendido:      {texto:'🔥 Más vendido',  cls:'vendido'},
+  oferta:       {texto:'🏷️ Oferta',       cls:'oferta'},
+  exclusivo:    {texto:'💎 Exclusivo',    cls:'exclusivo'},
+  proximamente: {texto:'⏳ Próximamente', cls:'proximamente'},
 };
 
 const INFO_CATS = {
@@ -33,11 +34,11 @@ const productos = [
 
   /* ═══════════════ PERSONALIZADOS (cat:'pers') ═══════════════ */
   {id:99, cat:'pers', nombre:"Llavero MD3", desc:"Descripción corta aquí.",
-   precio:9.99, stock:0, emoji:"🎁", badge:'nuevo',
+   precio:9.99, stock:12, emoji:"🎁", badge:'nuevo',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
-  {id:1,  cat:'pers', nombre:"Llavero MD3 ", desc:"Selecciona tu diseño favorito para personalizarla.", precio:2.50, stock:1, emoji:"☕", badge:'nuevo',
-   imgs:[{img:"img_productos/llavero2.webp",tag:"Frente"},{bg:"linear-gradient(135deg,#ffe9f4,#ffc2de)",tag:"Lateral"},{bg:"linear-gradient(135deg,#fff0f8,#ffd6ea)",tag:"Detalle"}]},
+  {id:1,  cat:'pers', nombre:"Taza personalizada 11 oz", desc:"Selecciona tu diseño favorito para personalizarla.", precio:10, stock:25, emoji:"☕", badge:'proximamente',
+   imgs:[{bg:"linear-gradient(135deg,#ffd9ec,#ff9ecb)",tag:"Frente"},{bg:"linear-gradient(135deg,#ffe9f4,#ffc2de)",tag:"Lateral"},{bg:"linear-gradient(135deg,#fff0f8,#ffd6ea)",tag:"Detalle"}]},
   {id:2,  cat:'pers', nombre:"Camiseta Sublimada", desc:"100% poliéster, colores vibrantes que no se desgastan.", precio:9.50, emoji:"👕", badge:'nuevo',
    imgs:[{bg:"linear-gradient(135deg,#dbe9ff,#9ec5ff)",tag:"Frente"},{bg:"linear-gradient(135deg,#e8f1ff,#bcd6ff)",tag:"Espalda"},{bg:"linear-gradient(135deg,#f0f6ff,#cfe2ff)",tag:"Detalle"}]},
   {id:3,  cat:'pers', nombre:"Termo Acero 750 ml", desc:"Acero inoxidable con sublimación de alta definición.", precio:12.00, emoji:"🥤", badge:'vendido',
