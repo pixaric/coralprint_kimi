@@ -43,12 +43,20 @@ function obtenerSubcat(p){
 function abrirFiltrosAvanzados(){
   renderSubcatsModal();
   const el = document.getElementById('overlayFiltros');
-  if (el) el.classList.add('abierto');
+  if (el) {
+    el.classList.add('abierto');
+    document.body.style.overflow = 'hidden';
+  } else {
+    mostrarToast('⚠️ No se encontró el modal de filtros', true);
+  }
 }
 
 function cerrarFiltrosAvanzados(){
   const el = document.getElementById('overlayFiltros');
-  if (el) el.classList.remove('abierto');
+  if (el) {
+    el.classList.remove('abierto');
+    document.body.style.overflow = '';
+  }
 }
 
 function toggleSubcat(key){
@@ -70,10 +78,12 @@ function renderSubcatsModal(){
   const grid = document.getElementById('subcatsGrid');
   if (!grid) return;
   const conteo = {};
-  productos.forEach(p => {
-    const k = obtenerSubcat(p);
-    conteo[k] = (conteo[k] || 0) + 1;
-  });
+  if (typeof productos !== 'undefined' && Array.isArray(productos)) {
+    productos.forEach(p => {
+      const k = obtenerSubcat(p);
+      conteo[k] = (conteo[k] || 0) + 1;
+    });
+  }
   grid.innerHTML = SUBCATEGORIAS.map(sc => {
     const total = conteo[sc.key] || 0;
     const activa = subcatsActivas.has(sc.key);
