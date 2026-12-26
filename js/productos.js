@@ -9,8 +9,8 @@ const WHATSAPP_NUMERO = "34684788438"; // ← TU NÚMERO (código país + númer
 
 // 🔥 URL de Firebase Realtime Database (sin barra al final)
 // Déjala vacía ("") si todavía no la creaste y seguirá usando localStorage
-const FIREBASE_URL = ""; // Ej: "https://coralprint-12345-default-rtdb.europe-west1.firebasedatabase.app"
-const FIREBASE_API_KEY = ""; // ← Tu "Clave de API web" de Firebase (para login seguro en admin.html)
+const FIREBASE_URL = "https://coralprint-default-rtdb.europe-west1.firebasedatabase.app"; // Ej: "https://coralprint-12345-default-rtdb.europe-west1.firebasedatabase.app"
+const FIREBASE_API_KEY = "AIzaSyBCOcmrq143FEwBas4A4wwz5Lj_HQ89T5w"; // ← Tu "Clave de API web" de Firebase (para login seguro en admin.html)
 
 // Enlaces de tus redes sociales
 const REDES = {
