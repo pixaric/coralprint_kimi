@@ -9,8 +9,8 @@ const WHATSAPP_NUMERO = "34684788438"; // ← TU NÚMERO (código país + númer
 
 // 🔥 URL de Firebase Realtime Database (sin barra al final)
 // Déjala vacía ("") si todavía no la creaste y seguirá usando localStorage
-const FIREBASE_URL = "https://coralprint-default-rtdb.europe-west1.firebasedatabase.app"; // Ej: "https://coralprint-12345-default-rtdb.europe-west1.firebasedatabase.app"
-const FIREBASE_API_KEY = "AIzaSyBCOcmrq143FEwBas4A4wwz5Lj_HQ89T5w"; // ← Tu "Clave de API web" de Firebase (para login seguro en admin.html)
+const FIREBASE_URL = "https://coralprint-default-rtdb.europe-west1.firebasedatabase.app";
+const FIREBASE_API_KEY = "AIzaSyBCOcmrq143FEwBas4A4wwz5Lj_HQ89T5w";
 
 // Enlaces de tus redes sociales
 const REDES = {
@@ -38,25 +38,25 @@ const INFO_CATS = {
 const productos = [
 
   /* ═══════════════ 100–149 · 🔑 LLAVEROS ═══════════════ */
-  // Pega aquí tus llaveros (id: 100, 101, 102...)
-  {id:100, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.",   precio:9.99, stock:12, emoji:"🎁", badge:'nuevo',
+  {id:100, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'nuevo',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
-  {id:101, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.",   precio:9.99, stock:12, emoji:"🎁", badge:'nuevo',
+  {id:101, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'nuevo',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
-  {id:102, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.",   precio:9.99, stock:12, emoji:"🎁", badge:'nuevo',
+  {id:102, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'nuevo',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
-  {id:103, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.",   precio:9.99, stock:12, emoji:"🎁", badge:'nuevo',
+  {id:103, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'nuevo',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
-  {id:104, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.",   precio:9.99, stock:12, emoji:"🎁", badge:'nuevo',
+  {id:104, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'nuevo',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
-  {id:105, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.",   precio:9.99, stock:12, emoji:"🎁", badge:'nuevo',
+  {id:105, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'nuevo',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
+
   /* ═══════════════ 150–199 · ☕ TAZAS ═══════════════ */
   // Pega aquí tus tazas (id: 150, 151, 152...)
 
