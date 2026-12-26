@@ -39,7 +39,24 @@ const productos = [
 
   /* ═══════════════ 100–149 · 🔑 LLAVEROS ═══════════════ */
   // Pega aquí tus llaveros (id: 100, 101, 102...)
-
+  {id:100, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.",   precio:9.99, stock:12, emoji:"🎁", badge:'nuevo',
+   imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
+         {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
+  {id:101, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.",   precio:9.99, stock:12, emoji:"🎁", badge:'nuevo',
+   imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
+         {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
+  {id:102, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.",   precio:9.99, stock:12, emoji:"🎁", badge:'nuevo',
+   imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
+         {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
+  {id:103, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.",   precio:9.99, stock:12, emoji:"🎁", badge:'nuevo',
+   imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
+         {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
+  {id:104, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.",   precio:9.99, stock:12, emoji:"🎁", badge:'nuevo',
+   imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
+         {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
+  {id:105, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.",   precio:9.99, stock:12, emoji:"🎁", badge:'nuevo',
+   imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
+         {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
   /* ═══════════════ 150–199 · ☕ TAZAS ═══════════════ */
   // Pega aquí tus tazas (id: 150, 151, 152...)
 
