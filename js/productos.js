@@ -16,7 +16,7 @@ const FIREBASE_API_KEY = "AIzaSyBCOcmrq143FEwBas4A4wwz5Lj_HQ89T5w";
 const REDES = {
   facebook:  "https://www.facebook.com/coralprint.oficial",
   instagram: "https://www.instagram.com/coralprint.oficial/",
-  tiktok:    "https://tiktok.com/"    // ← Pon tu enlace real de TikTok aquí
+  tiktok:    "https://www.tiktok.com/@coralprint.oficial"
 };
 
 const BADGES = {
