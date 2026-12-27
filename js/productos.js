@@ -14,8 +14,8 @@ const FIREBASE_API_KEY = "AIzaSyBCOcmrq143FEwBas4A4wwz5Lj_HQ89T5w";
 
 // Enlaces de tus redes sociales
 const REDES = {
-  facebook:  "https://facebook.com/", // ← Pon tu enlace real de Facebook aquí
-  instagram: "https://www.instagram.com/", // ← Pon tu enlace real de Instagram aquí
+  facebook:  "https://www.facebook.com/coralprint.oficial",
+  instagram: "https://www.instagram.com/coralprint.oficial/",
   tiktok:    "https://tiktok.com/"    // ← Pon tu enlace real de TikTok aquí
 };
 
