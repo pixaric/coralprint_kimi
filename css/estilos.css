@@ -24,6 +24,7 @@ header{position:sticky;top:0;z-index:60;background:rgba(255,255,255,.94);backdro
 .sociales svg{width:20px;height:20px;fill:#fff;}
 .soc-fb{background:#1877f2;}
 .soc-tk{background:linear-gradient(135deg,#25f4ee 0%,#111 55%,#fe2c55 100%);}
+.soc-ig{background:linear-gradient(45deg,#f09433 0%,#e6683c 25%,#dc2743 50%,#cc2366 75%,#bc1888 100%);}
 
 /* ---------- HERO ---------- */
 .hero{max-width:1200px;margin:20px auto;padding:0 20px;}

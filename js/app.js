@@ -562,9 +562,11 @@ function abrirSoporte(){
 /* ---------- REDES SOCIALES ---------- */
 function cargarRedes(){
   const fb = document.getElementById('btn-fb');
+  const ig = document.getElementById('btn-ig');
   const tk = document.getElementById('btn-tk');
   if (typeof REDES !== 'undefined') {
     if (fb && REDES.facebook) fb.href = REDES.facebook;
+    if (ig && REDES.instagram) ig.href = REDES.instagram;
     if (tk && REDES.tiktok) tk.href = REDES.tiktok;
   }
 }

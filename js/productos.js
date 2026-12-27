@@ -14,8 +14,9 @@ const FIREBASE_API_KEY = "AIzaSyBCOcmrq143FEwBas4A4wwz5Lj_HQ89T5w";
 
 // Enlaces de tus redes sociales
 const REDES = {
-  facebook: "https://facebook.com/", // ← Pon tu enlace real de Facebook aquí
-  tiktok:   "https://tiktok.com/"    // ← Pon tu enlace real de TikTok aquí
+  facebook:  "https://facebook.com/", // ← Pon tu enlace real de Facebook aquí
+  instagram: "https://www.instagram.com/", // ← Pon tu enlace real de Instagram aquí
+  tiktok:    "https://tiktok.com/"    // ← Pon tu enlace real de TikTok aquí
 };
 
 const BADGES = {
@@ -59,11 +60,9 @@ const productos = [
   {id:106, cat:'pers', nombre:"Llavero MD3 corazón", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'exclusivo',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
-  
 
   /* ═══════════════ 150–199 · ☕ TAZAS ═══════════════ */
-  // Pega aquí tus tazas (id: 150, 151, 152...)
-{id:150, cat:'pers', nombre:"Taza blanca para sublimación - Calidad Premium", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'',
+  {id:150, cat:'pers', nombre:"Taza blanca para sublimación - Calidad Premium", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
   {id:151, cat:'pers', nombre:"Taza sublimable con interior y asa color - Azul", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'',
@@ -85,7 +84,6 @@ const productos = [
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
 
-
   /* ═══════════════ 200–249 · 👕 CAMISETAS, GORRAS Y TEXTIL ═══════════════ */
   // Pega aquí tu textil (id: 200, 201, 202...)
 
@@ -93,7 +91,6 @@ const productos = [
   // Pega aquí tus termos y botellas (id: 250, 251, 252...)
 
   /* ═══════════════ 300–349 · 🛋️ HOGAR Y DECORACIÓN ═══════════════ */
-  // Pega aquí hogar y decoración (id: 300, 301, 302...)
   {id:300, cat:'prod', nombre:"Portafotos corazón con corazones", desc:"Descripción corta aquí.", precio:0, stock:0, emoji:"🎁", badge:'',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
@@ -103,6 +100,7 @@ const productos = [
   {id:302, cat:'prod', nombre:"Marco fotos ETERNAL 10x15 vertical", desc:"Descripción corta aquí.", precio:0, stock:0, emoji:"🎁", badge:'',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
+
   /* ═══════════════ 350–399 · 👜 BOLSOS Y ACCESORIOS ═══════════════ */
   // Pega aquí bolsos y accesorios (id: 350, 351, 352...)
 
