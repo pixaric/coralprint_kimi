@@ -39,25 +39,25 @@ const INFO_CATS = {
 const productos = [
 
   /* ═══════════════ 100–149 · 🔑 LLAVEROS ═══════════════ */
-  {id:100, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'',
+  {id:100, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🔑", badge:'',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
-  {id:101, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'',
+  {id:101, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🔑", badge:'',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
-  {id:102, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'',
+  {id:102, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🔑", badge:'',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
-  {id:103, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'',
+  {id:103, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🔑", badge:'',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
-  {id:104, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'',
+  {id:104, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🔑", badge:'',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
-  {id:105, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'exclusivo',
+  {id:105, cat:'pers', nombre:"Llavero MD3 Redondo", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🔑", badge:'exclusivo',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
-  {id:106, cat:'pers', nombre:"Llavero MD3 corazón", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🎁", badge:'exclusivo',
+  {id:106, cat:'pers', nombre:"Llavero MD3 corazón", desc:"Descripción corta aquí.", precio:9.99, stock:12, emoji:"🔑", badge:'exclusivo',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
 
@@ -91,13 +91,13 @@ const productos = [
   // Pega aquí tus termos y botellas (id: 250, 251, 252...)
 
   /* ═══════════════ 300–349 · 🛋️ HOGAR Y DECORACIÓN ═══════════════ */
-  {id:300, cat:'prod', nombre:"Portafotos corazón con corazones", desc:"Descripción corta aquí.", precio:0, stock:0, emoji:"🎁", badge:'',
+  {id:300, cat:'prod', nombre:"Portafotos corazón con corazones", desc:"Descripción corta aquí.", precio:0, stock:0, emoji:"🛋️", badge:'',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
-  {id:301, cat:'prod', nombre:"Bola de nieve con foto - Corazones rojos", desc:"Descripción corta aquí.", precio:0, stock:0, emoji:"🎁", badge:'',
+  {id:301, cat:'prod', nombre:"Bola de nieve con foto - Corazones rojos", desc:"Descripción corta aquí.", precio:0, stock:0, emoji:"🛋️", badge:'',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
-  {id:302, cat:'prod', nombre:"Marco fotos ETERNAL 10x15 vertical", desc:"Descripción corta aquí.", precio:0, stock:0, emoji:"🎁", badge:'',
+  {id:302, cat:'prod', nombre:"Marco fotos ETERNAL 10x15 vertical", desc:"Descripción corta aquí.", precio:0, stock:0, emoji:"🛋️", badge:'',
    imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
          {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
 
