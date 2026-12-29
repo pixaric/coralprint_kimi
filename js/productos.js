@@ -91,15 +91,15 @@ const productos = [
   // Pega aquí tus termos y botellas (id: 250, 251, 252...)
 
   /* ═══════════════ 300–349 · 🛋️ HOGAR Y DECORACIÓN ═══════════════ */
-  {id:300, cat:'prod', nombre:"Portafotos corazón con corazones", desc:"Descripción corta aquí.", precio:0, stock:0, emoji:"🛋️", badge:'',
-   imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
-         {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
-  {id:301, cat:'prod', nombre:"Bola de nieve con foto - Corazones rojos", desc:"Descripción corta aquí.", precio:0, stock:0, emoji:"🛋️", badge:'',
-   imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
-         {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
-  {id:302, cat:'prod', nombre:"Marco fotos ETERNAL 10x15 vertical", desc:"Descripción corta aquí.", precio:0, stock:0, emoji:"🛋️", badge:'',
-   imgs:[{img:"img_productos/llavero1.jpg",tag:"Frente"},
-         {img:"img_productos/llavero2.jpg",tag:"Detalle"}]},
+  {id:300, cat:'prod', variantes:false, nombre:"Portafotos corazón con corazones", desc:"Descripción corta aquí.", precio:0, stock:0, emoji:"🛋️", badge:'',
+   imgs:[{img:"img_productos/portafoto/01.webp",tag:"Frente"},
+         ]},
+  {id:301, cat:'prod', variantes:false, nombre:"Bola de nieve con foto - Corazones rojos", desc:"Descripción corta aquí.", precio:0, stock:0, emoji:"🛋️", badge:'',
+   imgs:[{img:"img_productos/portafoto/02.webp",tag:"Frente"},
+         ]},
+  {id:302, cat:'prod', variantes:false, nombre:"Marco fotos ETERNAL 10x15 vertical", desc:"Descripción corta aquí.", precio:0, stock:0, emoji:"🛋️", badge:'',
+   imgs:[{img:"img_productos/portafoto/03.webp",tag:"Frente"},
+         ]},
 
   /* ═══════════════ 350–399 · 👜 BOLSOS Y ACCESORIOS ═══════════════ */
   // Pega aquí bolsos y accesorios (id: 350, 351, 352...)
@@ -109,6 +109,17 @@ const productos = [
 
   /* ═══════════════ 450–499 · 🧲 IMANES Y OTROS ═══════════════ */
   // Pega aquí imanes y otros (id: 450, 451, 452...)
+  // Ejemplo con variantes (agrega el diseño que el cliente esté viendo en el carrusel):
+   {id:450, cat:'pers', variantes:true, nombre:"Imán decorativo 10x15" , desc:"Elige tu diseño deslizando las fotos.", precio:0, stock:20, emoji:"🧲", badge:'',
+    imgs:[{img:"img_productos/iman/01.webp",tag:"Diseño 1"},
+          {img:"img_productos/iman/02.webp",tag:"Diseño 2"},
+          {img:"img_productos/iman/03.webp",tag:"Diseño 3"}]},
+
+   {id:451, cat:'pers', variantes:true, nombre:"Imán decorativo A4" , desc:"Elige tu diseño deslizando las fotos.", precio:0, stock:20, emoji:"🧲", badge:'',
+    imgs:[{img:"img_productos/iman/04.webp",tag:"Diseño 4"},
+          {img:"img_productos/iman/05.webp",tag:"Diseño 5"},
+          {img:"img_productos/iman/06.webp",tag:"Diseño 6"},
+          {img:"img_productos/iman/07.webp",tag:"Diseño 7"},]},       
 
   /* ═══════════════ 900–949 · 🖨️ IMPRESIONES Y CARNETS ═══════════════ */
   // Pega aquí impresiones y carnets (id: 900, 901, 902...)

@@ -369,7 +369,7 @@ function abrirLightbox(id){
   document.getElementById('lbPrecio').innerHTML = htmlPrecios(p);
   const btn = document.getElementById('lbAgregar');
   btn.disabled = agotado;
-  btn.onclick = agotado ? null : () => agregar(id, btn, 1);
+  btn.onclick = agotado ? null : () => agregar(id, btn, 1, 'lb-' + id);
   btn.classList.remove('agregado');
   btn.innerHTML = agotado ? 'Sin stock' : '🛒 Agregar al carrito';
   lightbox.classList.add('abierto');
@@ -414,7 +414,15 @@ function compartirWeb(){
 }
 
 /* ---------- CARRITO ---------- */
-function agregar(id, btn, cantidad){
+function obtenerSlideActivo(cid){
+  const cont = cid ? document.querySelector(`[data-cid="${cid}"]`) : null;
+  if (!cont) return 0;
+  const slides = cont.querySelectorAll('.slide');
+  const idx = [...slides].findIndex(s => s.classList.contains('activo'));
+  return idx >= 0 ? idx : 0;
+}
+
+function agregar(id, btn, cantidad, cid){
   const p = productos.find(x => x.id === id);
   if (!p) return;
   const stockDisp = obtenerStock(p);
@@ -423,18 +431,30 @@ function agregar(id, btn, cantidad){
     return;
   }
   const q = cantidad || 1;
-  const item = carrito.find(i => i.id === id);
+  // Si el producto usa variantes, detecta la foto visible en el carrusel o lightbox
+  let varIdx = 0;
+  let variante = '';
+  let varImg = null;
+  if (p.variantes && Array.isArray(p.imgs) && p.imgs.length > 0) {
+    varIdx = obtenerSlideActivo(cid || ('car-' + id));
+    const im = p.imgs[varIdx] || p.imgs[0];
+    variante = im.tag || `Diseño ${varIdx + 1}`;
+    varImg = im.img || null;
+  }
+  const key = p.variantes ? `${id}-${varIdx}` : `${id}`;
+  const totalEnCarrito = carrito.filter(i => i.id === id).reduce((s, i) => s + i.cant, 0);
+  if (totalEnCarrito + q > stockDisp) {
+    mostrarToast(`⚠️ Solo hay ${stockDisp} unidad(es) en stock`, true);
+    return;
+  }
+  const item = carrito.find(i => (i.key || `${i.id}`) === key);
   if (item) {
-    if (item.cant + q > stockDisp) {
-      mostrarToast(`⚠️ Solo hay ${stockDisp} unidad(es) en stock`, true);
-      return;
-    }
     item.cant += q;
   } else {
-    carrito.push({ ...p, cant: q });
+    carrito.push({ ...p, key, variante, varImg, cant: q });
   }
   actualizar();
-  mostrarToast(`✅ ${q} × agregado al carrito`);
+  mostrarToast(`✅ ${q} × agregado${variante ? ` (${variante})` : ''} al carrito`);
   if (btn) {
     const original = btn.innerHTML;
     btn.classList.add('agregado');
@@ -443,20 +463,26 @@ function agregar(id, btn, cantidad){
   }
 }
 
-function cambiarCant(id, delta){
-  const item = carrito.find(i => i.id === id);
+function cambiarCant(key, delta){
+  const k = String(key);
+  const item = carrito.find(i => (i.key || `${i.id}`) === k);
   if (!item) return;
   const stockDisp = obtenerStock(item);
-  if (delta > 0 && item.cant + delta > stockDisp) {
+  const totalEnCarrito = carrito.filter(i => i.id === item.id).reduce((s, i) => s + i.cant, 0);
+  if (delta > 0 && totalEnCarrito + delta > stockDisp) {
     mostrarToast(`⚠️ Solo hay ${stockDisp} unidad(es) en stock`, true);
     return;
   }
   item.cant += delta;
-  if (item.cant <= 0) carrito = carrito.filter(i => i.id !== id);
+  if (item.cant <= 0) carrito = carrito.filter(i => (i.key || `${i.id}`) !== k);
   actualizar();
 }
 
-function eliminar(id){ carrito = carrito.filter(i => i.id !== id); actualizar(); }
+function eliminar(key){
+  const k = String(key);
+  carrito = carrito.filter(i => (i.key || `${i.id}`) !== k);
+  actualizar();
+}
 
 function actualizar(){
   const totalItems = carrito.reduce((s, i) => s + i.cant, 0);
@@ -466,19 +492,21 @@ function actualizar(){
     itemsEl.innerHTML = '<p class="vacio">🛒 Tu carrito está vacío</p>';
   } else {
     itemsEl.innerHTML = carrito.map(i => {
-      const nom = obtenerNombre(i);
-      const miniatura = i.imgs[0].img
-        ? `<img src="${i.imgs[0].img}" alt="${nom}" onerror="this.onerror=null;this.parentNode.textContent='${i.emoji}'">`
+      const nom = obtenerNombre(i) + (i.variante ? ` (${i.variante})` : '');
+      const k = i.key || `${i.id}`;
+      const rutaImg = i.varImg || (i.imgs && i.imgs[0] && i.imgs[0].img);
+      const miniatura = rutaImg
+        ? `<img src="${rutaImg}" alt="${nom}" onerror="this.onerror=null;this.parentNode.textContent='${i.emoji}'">`
         : i.emoji;
       return `
       <div class="item">
-        <div class="emoji" style="background:${i.imgs[0].bg || '#eef'}">${miniatura}</div>
+        <div class="emoji" style="background:${(i.imgs && i.imgs[0] && i.imgs[0].bg) || '#eef'}">${miniatura}</div>
         <div class="det"><h4>${nom}</h4><span>${fmt(precioFinal(i) * i.cant)}</span></div>
         <div class="qty">
-          <button onclick="cambiarCant(${i.id},-1)">−</button><b>${i.cant}</b>
-          <button onclick="cambiarCant(${i.id},1)">+</button>
+          <button onclick="cambiarCant('${k}',-1)">−</button><b>${i.cant}</b>
+          <button onclick="cambiarCant('${k}',1)">+</button>
         </div>
-        <button class="vaciar" onclick="eliminar(${i.id})" title="Quitar">🗑</button>
+        <button class="vaciar" onclick="eliminar('${k}')" title="Quitar">🗑</button>
       </div>`;
     }).join('');
   }
@@ -492,7 +520,7 @@ function cerrarCarrito(){ overlay.classList.remove('abierto'); }
 function registrarPedido(nombre, totalNum){
   const itemsPedido = carrito.map(i => ({
     id: i.id,
-    nombre: obtenerNombre(i),
+    nombre: obtenerNombre(i) + (i.variante ? ` (${i.variante})` : ''),
     cant: i.cant,
     precioFinal: precioFinal(i)
   }));
@@ -534,7 +562,8 @@ function enviarWhatsApp(){
     const pf = precioFinal(i);
     const dto = obtenerDescuento(i);
     const dtoTxt = dto ? ` (dto. -${dto}%)` : '';
-    return `• ${i.cant} × ${obtenerNombre(i)}${dtoTxt} — ${fmt(pf * i.cant)}`;
+    const varTxt = i.variante ? ` (${i.variante})` : '';
+    return `• ${i.cant} × ${obtenerNombre(i)}${varTxt}${dtoTxt} — ${fmt(pf * i.cant)}`;
   });
   const totalNum = carrito.reduce((s, i) => s + precioFinal(i) * i.cant, 0);
   const mensaje = `¡Hola CoralPrint! 👋\nSoy *${nombre}* y quiero hacer este pedido:\n\n${lineas.join('\n')}\n\n💰 Total: ${fmt(totalNum)}\n\n¿Me confirman disponibilidad? ¡Gracias!`;
