@@ -91,13 +91,13 @@ const productos = [
   // Pega aquí tus termos y botellas (id: 250, 251, 252...)
 
   /* ═══════════════ 300–349 · 🛋️ HOGAR Y DECORACIÓN ═══════════════ */
-  {id:300, cat:'prod', variantes:false, nombre:"Portafotos corazón con corazones", desc:"Descripción corta aquí.", precio:0, stock:0, emoji:"🛋️", badge:'',
+  {id:302, cat:'prod', variantes:false, nombre:"Portafotos corazón con corazones", desc:"Descripción corta aquí.", precio:0, stock:0, emoji:"🛋️", badge:'',
    imgs:[{img:"img_productos/portafoto/01.webp",tag:"Frente"},
          ]},
   {id:301, cat:'prod', variantes:false, nombre:"Bola de nieve con foto - Corazones rojos", desc:"Descripción corta aquí.", precio:0, stock:0, emoji:"🛋️", badge:'',
    imgs:[{img:"img_productos/portafoto/02.webp",tag:"Frente"},
          ]},
-  {id:302, cat:'prod', variantes:false, nombre:"Marco fotos ETERNAL 10x15 vertical", desc:"Descripción corta aquí.", precio:0, stock:0, emoji:"🛋️", badge:'',
+  {id:300, cat:'prod', variantes:false, nombre:"Marco fotos ETERNAL 10x15 vertical", desc:"Descripción corta aquí.", precio:0, stock:0, emoji:"🛋️", badge:'',
    imgs:[{img:"img_productos/portafoto/03.webp",tag:"Frente"},
          ]},
 
