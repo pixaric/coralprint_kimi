@@ -268,6 +268,10 @@
           <label for="edit-stock">Stock disponible</label>
           <input type="number" id="edit-stock" min="0">
         </div>
+        <div class="edit-field full" id="edit-extra2caras-wrap" style="display:none;">
+          <label for="edit-extra2caras">Suplemento 2 caras (€)</label>
+          <input type="number" id="edit-extra2caras" min="0" step="0.01" oninput="actualizarPreviewModal()">
+        </div>
         <div class="edit-field full" id="edit-tallas-wrap" style="display:none;">
           <label>Stock por talla (S, M, L, XL...)</label>
           <div id="edit-tallas-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;margin-top:4px;"></div>
@@ -520,6 +524,15 @@ function abrirModalProducto(id) {
   document.getElementById('edit-coste').value = coste.toFixed(2);
   document.getElementById('edit-precio').value = pr.toFixed(2);
   document.getElementById('edit-dto').value = dto;
+  const extraWrap = document.getElementById('edit-extra2caras-wrap');
+  const extraInp = document.getElementById('edit-extra2caras');
+  if (typeof p.extra2Caras === 'number' && p.extra2Caras > 0) {
+    if (extraWrap) extraWrap.style.display = 'flex';
+    if (extraInp) extraInp.value = obtenerExtra2CarasActual(p, leerPreciosGuardados()).toFixed(2);
+  } else {
+    if (extraWrap) extraWrap.style.display = 'none';
+    if (extraInp) extraInp.value = '';
+  }
   const stockInp = document.getElementById('edit-stock');
   const tallasWrap = document.getElementById('edit-tallas-wrap');
   const tallasGrid = document.getElementById('edit-tallas-grid');
@@ -574,11 +587,17 @@ function aplicarEdicionProducto() {
   const precio = +Math.max(0, parseFloat(document.getElementById('edit-precio')?.value) || 0).toFixed(2);
   const descuento = Math.min(99, Math.max(0, parseInt(document.getElementById('edit-dto')?.value, 10) || 0));
   const stock = Math.max(0, parseInt(document.getElementById('edit-stock')?.value, 10) || 0);
+  const extraWrap = document.getElementById('edit-extra2caras-wrap');
+  const extraInp = document.getElementById('edit-extra2caras');
 
   if (nombre) nombresRemotos[editandoId] = nombre;
   descsRemotas[editandoId] = desc;
   costesRemotos[editandoId] = coste;
-  preciosRemotos[editandoId] = { precio, descuento };
+  const precioObj = { precio, descuento };
+  if (extraWrap && extraWrap.style.display !== 'none' && extraInp) {
+    precioObj.extra2Caras = +Math.max(0, parseFloat(extraInp.value) || 0).toFixed(2);
+  }
+  preciosRemotos[editandoId] = precioObj;
   const tallasInps = document.querySelectorAll('#edit-tallas-grid .edit-talla-inp');
   if (tallasInps.length > 0) {
     let suma = 0;
@@ -866,6 +885,13 @@ function obtenerDescuentoActual(p, guardados) {
     return guardados[p.id].descuento;
   }
   return typeof p.descuento === 'number' ? p.descuento : 0;
+}
+
+function obtenerExtra2CarasActual(p, guardados) {
+  if (guardados && guardados[p.id] && typeof guardados[p.id].extra2Caras === 'number') {
+    return guardados[p.id].extra2Caras;
+  }
+  return typeof p.extra2Caras === 'number' ? p.extra2Caras : 0;
 }
 
 function badgeEstado(s) {

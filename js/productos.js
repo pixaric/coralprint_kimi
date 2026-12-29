@@ -86,12 +86,12 @@ const productos = [
 
   /* ═══════════════ 200–249 · 👕 CAMISETAS, GORRAS Y TEXTIL ═══════════════ */
   // Pega aquí tu textil (id: 200, 201, 202...)
-  // Ejemplo con tallas y stock por talla:
-   {id:200, cat:'pers', nombre:"Camiseta blanca personalizada", desc:"100% poliester, sublimación a todo color.", precio:12.00, stock:20, emoji:"👕", badge:'nuevo',
-    tallas:['S','M','L','XL'],
-    stockTallas:{S:5, M:0, L:8, XL:7},
-    imgs:[{img:"img_productos/camiseta/camiseta1.webp",tag:"Frente"},
-          {img:"img_productos/camiseta/camiseta2.webp",tag:"Espalda"}]},
+  {id:200, cat:'pers', nombre:"Camiseta blanca personalizada", desc:"100% poliester, sublimación a todo color.", precio:12.00, stock:20, emoji:"👕", badge:'nuevo',
+   tallas:['S','M','L','XL'],
+   stockTallas:{S:5, M:0, L:8, XL:7},
+   extra2Caras: 4, // ← Suplemento por 2 caras (+€4.00)
+   imgs:[{img:"img_productos/camiseta/camiseta1.webp",tag:"Frente"},
+         {img:"img_productos/camiseta/camiseta2.webp",tag:"Espalda"}]},
 
   /* ═══════════════ 250–299 · 🥤 TERMOS Y BOTELLAS ═══════════════ */
   // Pega aquí tus termos y botellas (id: 250, 251, 252...)

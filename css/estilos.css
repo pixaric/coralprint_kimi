@@ -92,6 +92,10 @@ header{position:sticky;top:0;z-index:60;background:rgba(255,255,255,.94);backdro
 .talla-btn:hover{border-color:var(--azul2);}
 .talla-btn.activo{background:linear-gradient(135deg,var(--azul),var(--azul2));color:#fff;border-color:transparent;}
 .talla-btn.agotado{opacity:.45;text-decoration:line-through;border-color:#f5c2c2;color:#c0392b;}
+.caras-box{display:flex;gap:6px;margin:2px 0;}
+.cara-btn{flex:1;padding:6px 8px;border:2px solid #dfe8fa;border-radius:10px;background:#fff;color:var(--azul);font-size:.78rem;font-weight:700;cursor:pointer;transition:.15s;}
+.cara-btn:hover{border-color:var(--azul2);}
+.cara-btn.activo{background:linear-gradient(135deg,var(--rosa),var(--naranja));color:#fff;border-color:transparent;}
 
 /* ---------- BOTÓN AGREGAR ---------- */
 .agregar{width:100%;border:none;cursor:pointer;border-radius:12px;padding:13px;font-size:.95rem;font-weight:700;color:#fff;background:linear-gradient(90deg,var(--rosa),var(--naranja));transition:.25s;}

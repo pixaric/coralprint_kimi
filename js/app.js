@@ -21,6 +21,7 @@ let carrito = [];
 let categoriaActiva = 'todos';
 let subcatsActivas = new Set();
 let tallasSeleccionadas = {};
+let carasSeleccionadas = {};
 let stockRemoto = {};
 let preciosRemotos = {};
 let nombresRemotos = {};
@@ -134,7 +135,10 @@ function obtenerDesc(p){
 function precioFinal(p){
   const base = obtenerPrecioBase(p);
   const dto = obtenerDescuento(p);
-  return dto ? +(base * (1 - dto / 100)).toFixed(2) : base;
+  const pf = dto ? +(base * (1 - dto / 100)).toFixed(2) : base;
+  const caras = p.caras || carasSeleccionadas[p.id] || 1;
+  const extra = (caras === 2 && typeof p.extra2Caras === 'number') ? p.extra2Caras : 0;
+  return +(pf + extra).toFixed(2);
 }
 
 function fmt(precio){ return '€' + Number(precio).toFixed(2); }
@@ -143,10 +147,12 @@ function fmt(precio){ return '€' + Number(precio).toFixed(2); }
 function htmlPrecios(p){
   const base = obtenerPrecioBase(p);
   const dto = obtenerDescuento(p);
+  const caras = p.caras || carasSeleccionadas[p.id] || 1;
+  const extra = (caras === 2 && typeof p.extra2Caras === 'number') ? p.extra2Caras : 0;
   const pf = precioFinal(p);
   if (dto > 0) {
     return `<span class="precio">${fmt(pf)}</span>
-            <span class="precio-old">${fmt(base)}</span>
+            <span class="precio-old">${fmt(base + extra)}</span>
             <span class="desc-pct">-${dto}%</span>`;
   }
   return `<span class="precio">${fmt(pf)}</span>`;
@@ -266,31 +272,25 @@ function seleccionarTalla(id, talla){
   }
 }
 
-async function descontarStockCarrito(){
-  try {
-    const guardados = JSON.parse(localStorage.getItem('coralprint_stock')) || {};
-    const actualizaciones = {};
-    carrito.forEach(item => {
-      const usaStockTalla = item.talla && item.stockTallas && typeof item.stockTallas === 'object';
-      const stockKey = usaStockTalla ? `${item.id}_${item.talla}` : item.id;
-      const actual = obtenerStock(item, item.talla);
-      const nuevo = Math.max(0, actual - item.cant);
-      guardados[stockKey] = nuevo;
-      stockRemoto[stockKey] = nuevo;
-      actualizaciones[stockKey] = nuevo;
-    });
-    localStorage.setItem('coralprint_stock', JSON.stringify(guardados));
+function htmlCaras(p){
+  if (typeof p.extra2Caras !== 'number' || p.extra2Caras <= 0) return '';
+  if (!carasSeleccionadas[p.id]) carasSeleccionadas[p.id] = 1;
+  const sel = carasSeleccionadas[p.id];
+  return `<div class="caras-box" data-pid="${p.id}">
+    <button type="button" class="cara-btn ${sel === 1 ? 'activo' : ''}" onclick="event.stopPropagation();seleccionarCaras(${p.id}, 1)">1 cara</button>
+    <button type="button" class="cara-btn ${sel === 2 ? 'activo' : ''}" onclick="event.stopPropagation();seleccionarCaras(${p.id}, 2)">2 caras (+${fmt(p.extra2Caras)})</button>
+  </div>`;
+}
 
-    if (typeof FIREBASE_URL !== 'undefined' && FIREBASE_URL) {
-      await fetch(`${FIREBASE_URL}/stock.json`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(actualizaciones)
-      });
-    }
-  } catch (e) {
-    console.warn('Error al actualizar stock:', e);
-  }
+function seleccionarCaras(id, num){
+  carasSeleccionadas[id] = num;
+  document.querySelectorAll(`.caras-box[data-pid="${id}"] .cara-btn`).forEach((btn, idx) => {
+    btn.classList.toggle('activo', idx + 1 === num);
+  });
+  const p = (typeof productos !== 'undefined') ? productos.find(x => x.id === id) : null;
+  if (!p) return;
+  const preciosEl = document.querySelector(`#car-${id}`)?.closest('.card')?.querySelector('.precios');
+  if (preciosEl) preciosEl.innerHTML = htmlPrecios(p);
 }
 
 /* ---------- CARRUSEL ---------- */
@@ -356,6 +356,7 @@ function renderProductos(){
             ${htmlStock(p)}
           </div>
           ${Array.isArray(p.tallas) && p.tallas.length ? `<div class="tallas-wrap" data-tallas="${p.id}">${htmlTallas(p)}</div>` : ''}
+          ${typeof p.extra2Caras === 'number' && p.extra2Caras > 0 ? htmlCaras(p) : ''}
           <button class="agregar" ${agotado ? 'disabled' : ''} onclick="event.stopPropagation();agregar(${p.id}, this, 1)">${agotado ? 'Sin stock' : '🛒 Agregar'}</button>
         </div>`;
       grid.appendChild(card);
@@ -489,13 +490,16 @@ function agregar(id, btn, cantidad, cid){
   const talla = (Array.isArray(p.tallas) && p.tallas.length > 0)
     ? (tallasSeleccionadas[id] || p.tallas[0])
     : '';
+  const tieneCaras = typeof p.extra2Caras === 'number' && p.extra2Caras > 0;
+  const caras = tieneCaras ? (carasSeleccionadas[id] || 1) : 0;
+  const carasTxt = tieneCaras ? (caras === 2 ? '2 caras' : '1 cara') : '';
   const stockDisp = obtenerStock(p, talla);
   if (stockDisp <= 0) {
     mostrarToast(talla ? `❌ Talla ${talla} agotada` : '❌ Este producto está agotado', true);
     return;
   }
-  const etiquetaExtra = [variante, talla ? `Talla ${talla}` : ''].filter(Boolean).join(', ');
-  const key = `${id}${p.variantes ? `-v${varIdx}` : ''}${talla ? `-t${talla}` : ''}`;
+  const etiquetaExtra = [variante, talla ? `Talla ${talla}` : '', carasTxt].filter(Boolean).join(', ');
+  const key = `${id}${p.variantes ? `-v${varIdx}` : ''}${talla ? `-t${talla}` : ''}${tieneCaras ? `-c${caras}` : ''}`;
   const usaStockTalla = talla && p.stockTallas && typeof p.stockTallas === 'object';
   const totalEnCarrito = carrito
     .filter(i => i.id === id && (!usaStockTalla || i.talla === talla))
@@ -508,7 +512,7 @@ function agregar(id, btn, cantidad, cid){
   if (item) {
     item.cant += q;
   } else {
-    carrito.push({ ...p, key, talla, variante: etiquetaExtra, varImg, cant: q });
+    carrito.push({ ...p, key, talla, caras, variante: etiquetaExtra, varImg, cant: q });
   }
   actualizar();
   mostrarToast(`✅ ${q} × agregado${etiquetaExtra ? ` (${etiquetaExtra})` : ''} al carrito`);
