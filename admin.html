@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Panel de Stock — CoralPrint</title>
-<link rel="icon" type="image/png" href="favicon.png">
+<link rel="icon" type="image/png" href="logo.png">
 <style>
   :root{
     --azul:#0b3d91; --azul2:#1e90ff; --rosa:#ff2d95; --naranja:#ff8c00;
@@ -268,6 +268,10 @@
           <label for="edit-stock">Stock disponible</label>
           <input type="number" id="edit-stock" min="0">
         </div>
+        <div class="edit-field full" id="edit-tallas-wrap" style="display:none;">
+          <label>Stock por talla (S, M, L, XL...)</label>
+          <div id="edit-tallas-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;margin-top:4px;"></div>
+        </div>
       </div>
       <div class="edit-preview">
         <span>Precio final (tras dto.):</span>
@@ -430,8 +434,17 @@ function leerStockGuardado() {
 }
 
 function obtenerStockActual(p, guardados) {
+  if (Array.isArray(p.tallas) && p.tallas.length > 0 && p.stockTallas && typeof p.stockTallas === 'object') {
+    return p.tallas.reduce((sum, t) => sum + obtenerStockTalla(p, t, guardados), 0);
+  }
   if (guardados && typeof guardados[p.id] === 'number') return guardados[p.id];
   return typeof p.stock === 'number' ? p.stock : 15;
+}
+
+function obtenerStockTalla(p, talla, guardados) {
+  const k = `${p.id}_${talla}`;
+  if (guardados && typeof guardados[k] === 'number') return guardados[k];
+  return (p.stockTallas && typeof p.stockTallas[talla] === 'number') ? p.stockTallas[talla] : 0;
 }
 
 function leerPreciosGuardados() {
@@ -507,9 +520,38 @@ function abrirModalProducto(id) {
   document.getElementById('edit-coste').value = coste.toFixed(2);
   document.getElementById('edit-precio').value = pr.toFixed(2);
   document.getElementById('edit-dto').value = dto;
-  document.getElementById('edit-stock').value = s;
+  const stockInp = document.getElementById('edit-stock');
+  const tallasWrap = document.getElementById('edit-tallas-wrap');
+  const tallasGrid = document.getElementById('edit-tallas-grid');
+  if (Array.isArray(p.tallas) && p.tallas.length > 0 && p.stockTallas && typeof p.stockTallas === 'object') {
+    const guardados = leerStockGuardado();
+    if (stockInp) { stockInp.value = s; stockInp.readOnly = true; }
+    if (tallasWrap) tallasWrap.style.display = 'flex';
+    if (tallasGrid) {
+      tallasGrid.innerHTML = p.tallas.map(t => {
+        const st = obtenerStockTalla(p, t, guardados);
+        return `<div style="display:flex;flex-direction:column;gap:3px;">
+          <span style="font-size:.74rem;font-weight:800;color:var(--azul);text-align:center;">${t}</span>
+          <input type="number" class="edit-talla-inp" data-talla="${t}" min="0" value="${st}" oninput="recalcularStockTotalModal()" style="text-align:center;padding:6px;">
+        </div>`;
+      }).join('');
+    }
+  } else {
+    if (stockInp) { stockInp.value = s; stockInp.readOnly = false; }
+    if (tallasWrap) tallasWrap.style.display = 'none';
+    if (tallasGrid) tallasGrid.innerHTML = '';
+  }
   actualizarPreviewModal();
   document.getElementById('modal-producto')?.classList.add('abierto');
+}
+
+function recalcularStockTotalModal() {
+  let total = 0;
+  document.querySelectorAll('#edit-tallas-grid .edit-talla-inp').forEach(inp => {
+    total += Math.max(0, parseInt(inp.value, 10) || 0);
+  });
+  const stockInp = document.getElementById('edit-stock');
+  if (stockInp) stockInp.value = total;
 }
 
 function cerrarModalProducto() {
@@ -537,7 +579,19 @@ function aplicarEdicionProducto() {
   descsRemotas[editandoId] = desc;
   costesRemotos[editandoId] = coste;
   preciosRemotos[editandoId] = { precio, descuento };
-  stockRemoto[editandoId] = stock;
+  const tallasInps = document.querySelectorAll('#edit-tallas-grid .edit-talla-inp');
+  if (tallasInps.length > 0) {
+    let suma = 0;
+    tallasInps.forEach(inp => {
+      const t = inp.dataset.talla;
+      const val = Math.max(0, parseInt(inp.value, 10) || 0);
+      stockRemoto[`${editandoId}_${t}`] = val;
+      suma += val;
+    });
+    stockRemoto[editandoId] = suma;
+  } else {
+    stockRemoto[editandoId] = stock;
+  }
 
   cerrarModalProducto();
   marcarCambiosPendientes(true);

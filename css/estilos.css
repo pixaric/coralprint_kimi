@@ -86,6 +86,13 @@ header{position:sticky;top:0;z-index:60;background:rgba(255,255,255,.94);backdro
 .stock-badge.bajo{background:#fff5e6;color:#d97706;border-color:#fde68a;}
 .stock-badge.agotado{background:#ffe8e8;color:#c0392b;border-color:#f5c2c2;}
 
+/* ---------- SELECTOR DE TALLAS ---------- */
+.tallas-box{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0;}
+.talla-btn{min-width:34px;height:30px;padding:0 9px;border:2px solid #dfe8fa;background:#fff;color:var(--azul);border-radius:8px;font-size:.78rem;font-weight:800;cursor:pointer;transition:.15s;}
+.talla-btn:hover{border-color:var(--azul2);}
+.talla-btn.activo{background:linear-gradient(135deg,var(--azul),var(--azul2));color:#fff;border-color:transparent;}
+.talla-btn.agotado{opacity:.45;text-decoration:line-through;border-color:#f5c2c2;color:#c0392b;}
+
 /* ---------- BOTÓN AGREGAR ---------- */
 .agregar{width:100%;border:none;cursor:pointer;border-radius:12px;padding:13px;font-size:.95rem;font-weight:700;color:#fff;background:linear-gradient(90deg,var(--rosa),var(--naranja));transition:.25s;}
 .agregar:hover{filter:brightness(1.1);transform:scale(1.02);}

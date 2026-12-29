@@ -20,6 +20,7 @@ const btnTop = document.getElementById('btn-top');
 let carrito = [];
 let categoriaActiva = 'todos';
 let subcatsActivas = new Set();
+let tallasSeleccionadas = {};
 let stockRemoto = {};
 let preciosRemotos = {};
 let nombresRemotos = {};
@@ -142,16 +143,26 @@ function fmt(precio){ return '€' + Number(precio).toFixed(2); }
 function htmlPrecios(p){
   const base = obtenerPrecioBase(p);
   const dto = obtenerDescuento(p);
-  let h = `<span class="precio">${fmt(precioFinal(p))} <small>EUR</small></span>`;
+  const pf = precioFinal(p);
   if (dto > 0) {
-    h += `<span class="precio-old">${fmt(base)}</span>
-          <span class="desc-pct">-${dto}%</span>`;
+    return `<span class="precio">${fmt(pf)}</span>
+            <span class="precio-old">${fmt(base)}</span>
+            <span class="desc-pct">-${dto}%</span>`;
   }
-  return h;
+  return `<span class="precio">${fmt(pf)}</span>`;
 }
 
-/* ---------- STOCK ---------- */
-function obtenerStock(p){
+function obtenerStock(p, talla){
+  const t = talla || ((Array.isArray(p.tallas) && p.tallas.length > 0) ? (tallasSeleccionadas[p.id] || p.tallas[0]) : '');
+  if (t && p.stockTallas && typeof p.stockTallas === 'object') {
+    const k = `${p.id}_${t}`;
+    if (typeof stockRemoto[k] === 'number') return stockRemoto[k];
+    try {
+      const guardados = JSON.parse(localStorage.getItem('coralprint_stock')) || {};
+      if (typeof guardados[k] === 'number') return guardados[k];
+    } catch (e) {}
+    return typeof p.stockTallas[t] === 'number' ? p.stockTallas[t] : 0;
+  }
   if (typeof stockRemoto[p.id] === 'number') return stockRemoto[p.id];
   try {
     const guardados = JSON.parse(localStorage.getItem('coralprint_stock')) || {};
@@ -206,17 +217,53 @@ async function cargarStockFirebase(){
         localStorage.setItem('coralprint_descs', JSON.stringify(dataD));
       }
     }
-    renderProductos();
   } catch (e) {
     console.warn('No se pudo cargar datos desde Firebase:', e);
   }
+  renderProductos();
 }
 
-function htmlStock(p){
-  const s = obtenerStock(p);
-  if (s <= 0) return `<span class="stock-badge agotado">❌ Agotado</span>`;
+function htmlStock(p, talla){
+  const s = obtenerStock(p, talla);
+  if (s <= 0) return `<span class="stock-badge agotado" data-stock-pid="${p.id}">❌ Agotado</span>`;
   const cls = s <= 5 ? 'stock-badge bajo' : 'stock-badge';
-  return `<span class="${cls}">📦 Stock: ${s}</span>`;
+  return `<span class="${cls}" data-stock-pid="${p.id}">📦 Stock: ${s}</span>`;
+}
+
+function htmlTallas(p){
+  if (!Array.isArray(p.tallas) || p.tallas.length === 0) return '';
+  if (!tallasSeleccionadas[p.id]) {
+    const primeraConStock = p.tallas.find(t => obtenerStock(p, t) > 0);
+    tallasSeleccionadas[p.id] = primeraConStock || p.tallas[0];
+  }
+  const sel = tallasSeleccionadas[p.id];
+  return `<div class="tallas-box" data-pid="${p.id}">
+    ${p.tallas.map(t => {
+      const st = obtenerStock(p, t);
+      const ag = st <= 0;
+      const titulo = ag ? `Talla ${t} agotada` : `Talla ${t}: ${st} disponible(s)`;
+      return `<button type="button" class="talla-btn ${t === sel ? 'activo' : ''} ${ag ? 'agotado' : ''}" title="${titulo}" onclick="event.stopPropagation();seleccionarTalla(${p.id}, '${t}')">${t}</button>`;
+    }).join('')}
+  </div>`;
+}
+
+function seleccionarTalla(id, talla){
+  tallasSeleccionadas[id] = talla;
+  document.querySelectorAll(`.tallas-box[data-pid="${id}"] .talla-btn`).forEach(btn => {
+    btn.classList.toggle('activo', btn.textContent.trim() === talla);
+  });
+  const p = (typeof productos !== 'undefined') ? productos.find(x => x.id === id) : null;
+  if (!p) return;
+  const s = obtenerStock(p, talla);
+  const badge = document.querySelector(`[data-stock-pid="${id}"]`);
+  if (badge) {
+    badge.outerHTML = htmlStock(p, talla);
+  }
+  const cardBtn = document.querySelector(`#car-${id}`)?.closest('.card')?.querySelector('.agregar');
+  if (cardBtn) {
+    cardBtn.disabled = s <= 0;
+    cardBtn.innerHTML = s <= 0 ? 'Sin stock' : '🛒 Agregar';
+  }
 }
 
 async function descontarStockCarrito(){
@@ -224,11 +271,13 @@ async function descontarStockCarrito(){
     const guardados = JSON.parse(localStorage.getItem('coralprint_stock')) || {};
     const actualizaciones = {};
     carrito.forEach(item => {
-      const actual = obtenerStock(item);
+      const usaStockTalla = item.talla && item.stockTallas && typeof item.stockTallas === 'object';
+      const stockKey = usaStockTalla ? `${item.id}_${item.talla}` : item.id;
+      const actual = obtenerStock(item, item.talla);
       const nuevo = Math.max(0, actual - item.cant);
-      guardados[item.id] = nuevo;
-      stockRemoto[item.id] = nuevo;
-      actualizaciones[item.id] = nuevo;
+      guardados[stockKey] = nuevo;
+      stockRemoto[stockKey] = nuevo;
+      actualizaciones[stockKey] = nuevo;
     });
     localStorage.setItem('coralprint_stock', JSON.stringify(guardados));
 
@@ -306,6 +355,7 @@ function renderProductos(){
             <div class="precios">${htmlPrecios(p)}</div>
             ${htmlStock(p)}
           </div>
+          ${Array.isArray(p.tallas) && p.tallas.length ? `<div class="tallas-wrap" data-tallas="${p.id}">${htmlTallas(p)}</div>` : ''}
           <button class="agregar" ${agotado ? 'disabled' : ''} onclick="event.stopPropagation();agregar(${p.id}, this, 1)">${agotado ? 'Sin stock' : '🛒 Agregar'}</button>
         </div>`;
       grid.appendChild(card);
@@ -425,11 +475,6 @@ function obtenerSlideActivo(cid){
 function agregar(id, btn, cantidad, cid){
   const p = productos.find(x => x.id === id);
   if (!p) return;
-  const stockDisp = obtenerStock(p);
-  if (stockDisp <= 0) {
-    mostrarToast('❌ Este producto está agotado', true);
-    return;
-  }
   const q = cantidad || 1;
   // Si el producto usa variantes, detecta la foto visible en el carrusel o lightbox
   let varIdx = 0;
@@ -441,24 +486,36 @@ function agregar(id, btn, cantidad, cid){
     variante = im.tag || `Diseño ${varIdx + 1}`;
     varImg = im.img || null;
   }
-  const key = p.variantes ? `${id}-${varIdx}` : `${id}`;
-  const totalEnCarrito = carrito.filter(i => i.id === id).reduce((s, i) => s + i.cant, 0);
+  const talla = (Array.isArray(p.tallas) && p.tallas.length > 0)
+    ? (tallasSeleccionadas[id] || p.tallas[0])
+    : '';
+  const stockDisp = obtenerStock(p, talla);
+  if (stockDisp <= 0) {
+    mostrarToast(talla ? `❌ Talla ${talla} agotada` : '❌ Este producto está agotado', true);
+    return;
+  }
+  const etiquetaExtra = [variante, talla ? `Talla ${talla}` : ''].filter(Boolean).join(', ');
+  const key = `${id}${p.variantes ? `-v${varIdx}` : ''}${talla ? `-t${talla}` : ''}`;
+  const usaStockTalla = talla && p.stockTallas && typeof p.stockTallas === 'object';
+  const totalEnCarrito = carrito
+    .filter(i => i.id === id && (!usaStockTalla || i.talla === talla))
+    .reduce((s, i) => s + i.cant, 0);
   if (totalEnCarrito + q > stockDisp) {
-    mostrarToast(`⚠️ Solo hay ${stockDisp} unidad(es) en stock`, true);
+    mostrarToast(`⚠️ Solo hay ${stockDisp} unidad(es) en stock${talla ? ` (Talla ${talla})` : ''}`, true);
     return;
   }
   const item = carrito.find(i => (i.key || `${i.id}`) === key);
   if (item) {
     item.cant += q;
   } else {
-    carrito.push({ ...p, key, variante, varImg, cant: q });
+    carrito.push({ ...p, key, talla, variante: etiquetaExtra, varImg, cant: q });
   }
   actualizar();
-  mostrarToast(`✅ ${q} × agregado${variante ? ` (${variante})` : ''} al carrito`);
+  mostrarToast(`✅ ${q} × agregado${etiquetaExtra ? ` (${etiquetaExtra})` : ''} al carrito`);
   if (btn) {
     const original = btn.innerHTML;
     btn.classList.add('agregado');
-    btn.innerHTML = '✓ Agregado';
+    btn.innerHTML = '✅ ¡Agregado!';
     setTimeout(() => { btn.classList.remove('agregado'); btn.innerHTML = original; }, 900);
   }
 }
@@ -467,10 +524,13 @@ function cambiarCant(key, delta){
   const k = String(key);
   const item = carrito.find(i => (i.key || `${i.id}`) === k);
   if (!item) return;
-  const stockDisp = obtenerStock(item);
-  const totalEnCarrito = carrito.filter(i => i.id === item.id).reduce((s, i) => s + i.cant, 0);
+  const usaStockTalla = item.talla && item.stockTallas && typeof item.stockTallas === 'object';
+  const stockDisp = obtenerStock(item, item.talla);
+  const totalEnCarrito = carrito
+    .filter(i => i.id === item.id && (!usaStockTalla || i.talla === item.talla))
+    .reduce((s, i) => s + i.cant, 0);
   if (delta > 0 && totalEnCarrito + delta > stockDisp) {
-    mostrarToast(`⚠️ Solo hay ${stockDisp} unidad(es) en stock`, true);
+    mostrarToast(`⚠️ Solo hay ${stockDisp} unidad(es) en stock${item.talla ? ` (Talla ${item.talla})` : ''}`, true);
     return;
   }
   item.cant += delta;
