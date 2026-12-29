@@ -41,11 +41,11 @@ header{position:sticky;top:0;z-index:60;background:rgba(255,255,255,.94);backdro
 .filtro-btn:hover{transform:translateY(-2px);border-color:var(--azul2);box-shadow:0 6px 16px rgba(30,144,255,.18);}
 .filtro-btn.activo{background:linear-gradient(135deg,var(--azul),var(--azul2));color:#fff;border-color:transparent;box-shadow:0 6px 18px rgba(30,144,255,.35);}
 
-/* ---------- SECCIONES / PRODUCTOS (2 COLUMNAS SIEMPRE) ---------- */
+/* ---------- SECCIONES / PRODUCTOS (ADAPTABLE: 2 EN MÓVIL, 3–4 EN PC) ---------- */
 .seccion{max-width:1200px;margin:auto;padding:20px;}
 .seccion h2{font-size:1.65rem;margin-bottom:6px;background:linear-gradient(90deg,var(--azul),var(--rosa));-webkit-background-clip:text;background-clip:text;color:transparent;}
 .seccion .sub{color:#5a6b8c;margin-bottom:20px;}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:24px;}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:24px;}
 .card{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 8px 24px rgba(11,61,145,.10);transition:.3s;display:flex;flex-direction:column;}
 .card:hover{transform:translateY(-6px);box-shadow:0 16px 36px rgba(11,61,145,.18);}
 
