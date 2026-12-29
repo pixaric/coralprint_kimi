@@ -22,6 +22,7 @@ let categoriaActiva = 'todos';
 let subcatsActivas = new Set();
 let tallasSeleccionadas = {};
 let carasSeleccionadas = {};
+let ladoSeleccionado = {};
 let stockRemoto = {};
 let preciosRemotos = {};
 let nombresRemotos = {};
@@ -285,10 +286,16 @@ function htmlCaras(p){
   const extra2 = obtenerExtra2Caras(p);
   if (extra2 <= 0) return '';
   if (!carasSeleccionadas[p.id]) carasSeleccionadas[p.id] = 1;
+  if (!ladoSeleccionado[p.id]) ladoSeleccionado[p.id] = 'Delante';
   const sel = carasSeleccionadas[p.id];
+  const lado = ladoSeleccionado[p.id];
   return `<div class="caras-box" data-pid="${p.id}">
     <button type="button" class="cara-btn ${sel === 1 ? 'activo' : ''}" onclick="event.stopPropagation();seleccionarCaras(${p.id}, 1)">1 cara</button>
     <button type="button" class="cara-btn ${sel === 2 ? 'activo' : ''}" onclick="event.stopPropagation();seleccionarCaras(${p.id}, 2)">2 caras (+${fmt(extra2)})</button>
+  </div>
+  <div class="caras-box" data-lado-pid="${p.id}" style="display:${sel === 1 ? 'flex' : 'none'};margin-top:4px;">
+    <button type="button" class="cara-btn ${lado === 'Delante' ? 'activo' : ''}" onclick="event.stopPropagation();seleccionarLado(${p.id}, 'Delante')">Delante</button>
+    <button type="button" class="cara-btn ${lado === 'Detrás' ? 'activo' : ''}" onclick="event.stopPropagation();seleccionarLado(${p.id}, 'Detrás')">Detrás</button>
   </div>`;
 }
 
@@ -297,10 +304,19 @@ function seleccionarCaras(id, num){
   document.querySelectorAll(`.caras-box[data-pid="${id}"] .cara-btn`).forEach((btn, idx) => {
     btn.classList.toggle('activo', idx + 1 === num);
   });
+  const ladoBox = document.querySelector(`.caras-box[data-lado-pid="${id}"]`);
+  if (ladoBox) ladoBox.style.display = num === 1 ? 'flex' : 'none';
   const p = (typeof productos !== 'undefined') ? productos.find(x => x.id === id) : null;
   if (!p) return;
   const preciosEl = document.querySelector(`#car-${id}`)?.closest('.card')?.querySelector('.precios');
   if (preciosEl) preciosEl.innerHTML = htmlPrecios(p);
+}
+
+function seleccionarLado(id, lado){
+  ladoSeleccionado[id] = lado;
+  document.querySelectorAll(`.caras-box[data-lado-pid="${id}"] .cara-btn`).forEach(btn => {
+    btn.classList.toggle('activo', btn.textContent.trim() === lado);
+  });
 }
 
 /* ---------- CARRUSEL ---------- */
@@ -502,14 +518,15 @@ function agregar(id, btn, cantidad, cid){
     : '';
   const tieneCaras = obtenerExtra2Caras(p) > 0;
   const caras = tieneCaras ? (carasSeleccionadas[id] || 1) : 0;
-  const carasTxt = tieneCaras ? (caras === 2 ? '2 caras' : '1 cara') : '';
+  const lado = (tieneCaras && caras === 1) ? (ladoSeleccionado[id] || 'Delante') : '';
+  const carasTxt = tieneCaras ? (caras === 2 ? '2 caras' : `1 cara - ${lado}`) : '';
   const stockDisp = obtenerStock(p, talla);
   if (stockDisp <= 0) {
     mostrarToast(talla ? `❌ Talla ${talla} agotada` : '❌ Este producto está agotado', true);
     return;
   }
   const etiquetaExtra = [variante, talla ? `Talla ${talla}` : '', carasTxt].filter(Boolean).join(', ');
-  const key = `${id}${p.variantes ? `-v${varIdx}` : ''}${talla ? `-t${talla}` : ''}${tieneCaras ? `-c${caras}` : ''}`;
+  const key = `${id}${p.variantes ? `-v${varIdx}` : ''}${talla ? `-t${talla}` : ''}${tieneCaras ? `-c${caras}${lado ? `-${lado}` : ''}` : ''}`;
   const usaStockTalla = talla && p.stockTallas && typeof p.stockTallas === 'object';
   const totalEnCarrito = carrito
     .filter(i => i.id === id && (!usaStockTalla || i.talla === talla))
