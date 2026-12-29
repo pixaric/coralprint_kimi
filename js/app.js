@@ -118,6 +118,13 @@ function obtenerDescuento(p){
   return p.descuento || 0;
 }
 
+function obtenerExtra2Caras(p){
+  if (preciosRemotos[p.id] && typeof preciosRemotos[p.id].extra2Caras === 'number') {
+    return preciosRemotos[p.id].extra2Caras;
+  }
+  return typeof p.extra2Caras === 'number' ? p.extra2Caras : 0;
+}
+
 function obtenerNombre(p){
   if (typeof nombresRemotos[p.id] === 'string' && nombresRemotos[p.id].trim() !== '') {
     return nombresRemotos[p.id];
@@ -137,7 +144,8 @@ function precioFinal(p){
   const dto = obtenerDescuento(p);
   const pf = dto ? +(base * (1 - dto / 100)).toFixed(2) : base;
   const caras = p.caras || carasSeleccionadas[p.id] || 1;
-  const extra = (caras === 2 && typeof p.extra2Caras === 'number') ? p.extra2Caras : 0;
+  const extra2 = obtenerExtra2Caras(p);
+  const extra = (caras === 2 && extra2 > 0) ? extra2 : 0;
   return +(pf + extra).toFixed(2);
 }
 
@@ -148,7 +156,8 @@ function htmlPrecios(p){
   const base = obtenerPrecioBase(p);
   const dto = obtenerDescuento(p);
   const caras = p.caras || carasSeleccionadas[p.id] || 1;
-  const extra = (caras === 2 && typeof p.extra2Caras === 'number') ? p.extra2Caras : 0;
+  const extra2 = obtenerExtra2Caras(p);
+  const extra = (caras === 2 && extra2 > 0) ? extra2 : 0;
   const pf = precioFinal(p);
   if (dto > 0) {
     return `<span class="precio">${fmt(pf)}</span>
@@ -273,12 +282,13 @@ function seleccionarTalla(id, talla){
 }
 
 function htmlCaras(p){
-  if (typeof p.extra2Caras !== 'number' || p.extra2Caras <= 0) return '';
+  const extra2 = obtenerExtra2Caras(p);
+  if (extra2 <= 0) return '';
   if (!carasSeleccionadas[p.id]) carasSeleccionadas[p.id] = 1;
   const sel = carasSeleccionadas[p.id];
   return `<div class="caras-box" data-pid="${p.id}">
     <button type="button" class="cara-btn ${sel === 1 ? 'activo' : ''}" onclick="event.stopPropagation();seleccionarCaras(${p.id}, 1)">1 cara</button>
-    <button type="button" class="cara-btn ${sel === 2 ? 'activo' : ''}" onclick="event.stopPropagation();seleccionarCaras(${p.id}, 2)">2 caras (+${fmt(p.extra2Caras)})</button>
+    <button type="button" class="cara-btn ${sel === 2 ? 'activo' : ''}" onclick="event.stopPropagation();seleccionarCaras(${p.id}, 2)">2 caras (+${fmt(extra2)})</button>
   </div>`;
 }
 
@@ -356,7 +366,7 @@ function renderProductos(){
             ${htmlStock(p)}
           </div>
           ${Array.isArray(p.tallas) && p.tallas.length ? `<div class="tallas-wrap" data-tallas="${p.id}">${htmlTallas(p)}</div>` : ''}
-          ${typeof p.extra2Caras === 'number' && p.extra2Caras > 0 ? htmlCaras(p) : ''}
+          ${obtenerExtra2Caras(p) > 0 ? htmlCaras(p) : ''}
           <button class="agregar" ${agotado ? 'disabled' : ''} onclick="event.stopPropagation();agregar(${p.id}, this, 1)">${agotado ? 'Sin stock' : '🛒 Agregar'}</button>
         </div>`;
       grid.appendChild(card);
@@ -490,7 +500,7 @@ function agregar(id, btn, cantidad, cid){
   const talla = (Array.isArray(p.tallas) && p.tallas.length > 0)
     ? (tallasSeleccionadas[id] || p.tallas[0])
     : '';
-  const tieneCaras = typeof p.extra2Caras === 'number' && p.extra2Caras > 0;
+  const tieneCaras = obtenerExtra2Caras(p) > 0;
   const caras = tieneCaras ? (carasSeleccionadas[id] || 1) : 0;
   const carasTxt = tieneCaras ? (caras === 2 ? '2 caras' : '1 cara') : '';
   const stockDisp = obtenerStock(p, talla);
