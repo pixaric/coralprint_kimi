@@ -252,6 +252,22 @@
           <label for="edit-desc">Descripción</label>
           <textarea id="edit-desc" rows="2" maxlength="200" placeholder="Descripción corta del producto"></textarea>
         </div>
+        <div class="edit-field full">
+          <label for="edit-tipo">Subcategoría (filtro)</label>
+          <select id="edit-tipo" style="width:100%;padding:9px 11px;border:2px solid #dfe8fa;border-radius:10px;font-size:.88rem;font-weight:700;color:var(--texto);outline:none;background:#fff;">
+            <option value="">Automática (por nombre)</option>
+            <option value="tazas">☕ Tazas</option>
+            <option value="llaveros">🔑 Llaveros</option>
+            <option value="bolsos">👜 Bolsos</option>
+            <option value="imanes">🧲 Imanes</option>
+            <option value="camisetas">👕 Camisetas</option>
+            <option value="termos">🥤 Termos</option>
+            <option value="hogar">🛋️ Hogar</option>
+            <option value="tech">📱 Tech</option>
+            <option value="impresiones">🖨️ Impresiones</option>
+            <option value="otros">📦 Otros</option>
+          </select>
+        </div>
         <div class="edit-field">
           <label for="edit-coste">Compra € (privado)</label>
           <input type="number" id="edit-coste" min="0" step="0.01" oninput="actualizarPreviewModal()">
@@ -305,6 +321,7 @@ const PRECIOS_KEY = 'coralprint_precios';
 const COSTES_KEY = 'coralprint_costes';
 const NOMBRES_KEY = 'coralprint_nombres';
 const DESCS_KEY = 'coralprint_descs';
+const TIPOS_KEY = 'coralprint_tipos';
 const PEDIDOS_KEY = 'coralprint_pedidos';
 const tbody = document.getElementById('tbody-stock');
 const toastEl = document.getElementById('toast');
@@ -315,6 +332,7 @@ let preciosRemotos = {};
 let costesRemotos = {};
 let nombresRemotos = {};
 let descsRemotas = {};
+let tiposRemotos = {};
 let pedidosRemotos = {};
 let editandoId = null;
 let categoriaActiva = 'todos';
@@ -506,6 +524,22 @@ function obtenerDescActual(p, guardados) {
   return p.desc || '';
 }
 
+function leerTiposGuardados() {
+  try {
+    const local = JSON.parse(localStorage.getItem(TIPOS_KEY)) || {};
+    return { ...local, ...tiposRemotos };
+  } catch (e) {
+    return { ...tiposRemotos };
+  }
+}
+
+function obtenerTipoActual(p, guardados) {
+  if (guardados && typeof guardados[p.id] === 'string' && guardados[p.id].trim() !== '') {
+    return guardados[p.id];
+  }
+  return p.tipo || '';
+}
+
 function abrirModalProducto(id) {
   if (typeof productos === 'undefined' || !Array.isArray(productos)) return;
   const p = productos.find(x => x.id === id);
@@ -517,10 +551,13 @@ function abrirModalProducto(id) {
   const coste = obtenerCosteActual(p, leerCostesGuardados());
   const nombre = obtenerNombreActual(p, leerNombresGuardados());
   const desc = obtenerDescActual(p, leerDescsGuardadas());
+  const tipo = obtenerTipoActual(p, leerTiposGuardados());
 
   document.getElementById('edit-titulo').textContent = `✏️ ${p.emoji || '📦'} Editar producto`;
   document.getElementById('edit-nombre').value = nombre;
   document.getElementById('edit-desc').value = desc;
+  const tipoEl = document.getElementById('edit-tipo');
+  if (tipoEl) tipoEl.value = tipo;
   document.getElementById('edit-coste').value = coste.toFixed(2);
   document.getElementById('edit-precio').value = pr.toFixed(2);
   document.getElementById('edit-dto').value = dto;
@@ -583,6 +620,7 @@ function aplicarEdicionProducto() {
   if (editandoId === null) return;
   const nombre = (document.getElementById('edit-nombre')?.value || '').trim();
   const desc = (document.getElementById('edit-desc')?.value || '').trim();
+  const tipo = (document.getElementById('edit-tipo')?.value || '').trim();
   const coste = +Math.max(0, parseFloat(document.getElementById('edit-coste')?.value) || 0).toFixed(2);
   const precio = +Math.max(0, parseFloat(document.getElementById('edit-precio')?.value) || 0).toFixed(2);
   const descuento = Math.min(99, Math.max(0, parseInt(document.getElementById('edit-dto')?.value, 10) || 0));
@@ -592,6 +630,8 @@ function aplicarEdicionProducto() {
 
   if (nombre) nombresRemotos[editandoId] = nombre;
   descsRemotas[editandoId] = desc;
+  if (tipo) tiposRemotos[editandoId] = tipo;
+  else delete tiposRemotos[editandoId];
   costesRemotos[editandoId] = coste;
   const precioObj = { precio, descuento };
   if (extraWrap && extraWrap.style.display !== 'none' && extraInp) {
@@ -991,12 +1031,13 @@ async function cargarStockRemoto() {
   }
   try {
     const authParam = firebaseToken ? `?auth=${encodeURIComponent(firebaseToken)}` : '';
-    const [resStock, resPrecios, resCostes, resNombres, resDescs, resPedidos] = await Promise.all([
+    const [resStock, resPrecios, resCostes, resNombres, resDescs, resTipos, resPedidos] = await Promise.all([
       fetch(`${FIREBASE_URL}/stock.json`),
       fetch(`${FIREBASE_URL}/precios.json`),
       firebaseToken ? fetch(`${FIREBASE_URL}/costes.json${authParam}`) : Promise.resolve(null),
       fetch(`${FIREBASE_URL}/nombres.json`),
       fetch(`${FIREBASE_URL}/descripciones.json`),
+      fetch(`${FIREBASE_URL}/tipos.json`),
       firebaseToken ? fetch(`${FIREBASE_URL}/pedidos.json${authParam}`) : Promise.resolve(null)
     ]);
     if (resStock.ok) {
@@ -1037,6 +1078,13 @@ async function cargarStockRemoto() {
         localStorage.setItem(DESCS_KEY, JSON.stringify(dataD));
       }
     }
+    if (resTipos && resTipos.ok) {
+      const dataT = await resTipos.json();
+      if (dataT && typeof dataT === 'object') {
+        tiposRemotos = dataT;
+        localStorage.setItem(TIPOS_KEY, JSON.stringify(dataT));
+      }
+    }
     if (resPedidos && resPedidos.ok) {
       const dataPed = await resPedidos.json();
       if (dataPed && typeof dataPed === 'object') {
@@ -1065,6 +1113,7 @@ async function guardarTodo() {
   const nuevosCostes = leerCostesGuardados();
   const nuevosNombres = leerNombresGuardados();
   const nuevasDescs = leerDescsGuardadas();
+  const nuevosTipos = leerTiposGuardados();
   if (typeof productos !== 'undefined' && Array.isArray(productos)) {
     productos.forEach(p => {
       const input = document.getElementById(`stock-${p.id}`);
@@ -1078,16 +1127,18 @@ async function guardarTodo() {
   costesRemotos = { ...nuevosCostes };
   nombresRemotos = { ...nuevosNombres };
   descsRemotas = { ...nuevasDescs };
+  tiposRemotos = { ...nuevosTipos };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(nuevoStock));
   localStorage.setItem(PRECIOS_KEY, JSON.stringify(nuevosPrecios));
   localStorage.setItem(COSTES_KEY, JSON.stringify(nuevosCostes));
   localStorage.setItem(NOMBRES_KEY, JSON.stringify(nuevosNombres));
   localStorage.setItem(DESCS_KEY, JSON.stringify(nuevasDescs));
+  localStorage.setItem(TIPOS_KEY, JSON.stringify(nuevosTipos));
 
   if (tieneFirebase()) {
     try {
       const authParam = firebaseToken ? `?auth=${encodeURIComponent(firebaseToken)}` : '';
-      const [resStock, resPrecios, resCostes, resNombres, resDescs] = await Promise.all([
+      const [resStock, resPrecios, resCostes, resNombres, resDescs, resTipos] = await Promise.all([
         fetch(`${FIREBASE_URL}/stock.json${authParam}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
@@ -1116,12 +1167,19 @@ async function guardarTodo() {
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(nuevasDescs)
             })
+          : Promise.resolve({ ok: true }),
+        Object.keys(nuevosTipos).length > 0
+          ? fetch(`${FIREBASE_URL}/tipos.json${authParam}`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(nuevosTipos)
+            })
           : Promise.resolve({ ok: true })
       ]);
-      if (resStock.ok && resPrecios.ok && resCostes.ok && resNombres.ok && resDescs.ok) {
+      if (resStock.ok && resPrecios.ok && resCostes.ok && resNombres.ok && resDescs.ok && resTipos.ok) {
         mostrarToast('☁️ Todos los cambios guardados en Firebase');
       } else {
-        const errRes = !resStock.ok ? resStock : (!resPrecios.ok ? resPrecios : (!resCostes.ok ? resCostes : (!resNombres.ok ? resNombres : resDescs)));
+        const errRes = !resStock.ok ? resStock : (!resPrecios.ok ? resPrecios : (!resCostes.ok ? resCostes : (!resNombres.ok ? resNombres : (!resDescs.ok ? resDescs : resTipos))));
         const errData = await errRes.json().catch(() => ({}));
         const msgError = errData.error || `Error HTTP ${errRes.status}`;
         mostrarToast(`⚠️ Firebase: ${msgError}`);

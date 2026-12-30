@@ -27,6 +27,7 @@ let stockRemoto = {};
 let preciosRemotos = {};
 let nombresRemotos = {};
 let descsRemotas = {};
+let tiposRemotos = {};
 
 /* ---------- SUBCATEGORÍAS (automáticas por nombre o campo p.tipo) ---------- */
 const SUBCATEGORIAS = [
@@ -42,6 +43,9 @@ const SUBCATEGORIAS = [
 ];
 
 function obtenerSubcat(p){
+  if (typeof tiposRemotos[p.id] === 'string' && tiposRemotos[p.id].trim() !== '') {
+    return tiposRemotos[p.id].trim();
+  }
   if (p.tipo) return p.tipo;
   const txt = (obtenerNombre(p) + ' ' + obtenerDesc(p)).toLowerCase();
   const encontrada = SUBCATEGORIAS.find(sc => sc.keys.some(k => txt.includes(k)));
@@ -195,15 +199,18 @@ async function cargarStockFirebase(){
     if (localNombres && typeof localNombres === 'object') nombresRemotos = localNombres;
     const localDescs = JSON.parse(localStorage.getItem('coralprint_descs')) || {};
     if (localDescs && typeof localDescs === 'object') descsRemotas = localDescs;
+    const localTipos = JSON.parse(localStorage.getItem('coralprint_tipos')) || {};
+    if (localTipos && typeof localTipos === 'object') tiposRemotos = localTipos;
   } catch (e) {}
 
   if (typeof FIREBASE_URL === 'undefined' || !FIREBASE_URL) return;
   try {
-    const [resStock, resPrecios, resNombres, resDescs] = await Promise.all([
+    const [resStock, resPrecios, resNombres, resDescs, resTipos] = await Promise.all([
       fetch(`${FIREBASE_URL}/stock.json`),
       fetch(`${FIREBASE_URL}/precios.json`),
       fetch(`${FIREBASE_URL}/nombres.json`),
-      fetch(`${FIREBASE_URL}/descripciones.json`)
+      fetch(`${FIREBASE_URL}/descripciones.json`),
+      fetch(`${FIREBASE_URL}/tipos.json`)
     ]);
     if (resStock.ok) {
       const data = await resStock.json();
@@ -231,6 +238,13 @@ async function cargarStockFirebase(){
       if (dataD && typeof dataD === 'object') {
         descsRemotas = dataD;
         localStorage.setItem('coralprint_descs', JSON.stringify(dataD));
+      }
+    }
+    if (resTipos.ok) {
+      const dataT = await resTipos.json();
+      if (dataT && typeof dataT === 'object') {
+        tiposRemotos = dataT;
+        localStorage.setItem('coralprint_tipos', JSON.stringify(dataT));
       }
     }
   } catch (e) {
