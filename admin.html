@@ -12,7 +12,7 @@
   }
   *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif;}
   body{background:var(--fondo);color:var(--texto);padding:20px;}
-  .wrap{max-width:1180px;margin:auto;}
+  .wrap{max-width:1280px;margin:auto;}
   header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;background:#fff;padding:18px 24px;border-radius:20px;box-shadow:0 8px 24px rgba(11,61,145,.08);margin-bottom:20px;}
   header h1{font-size:1.35rem;background:linear-gradient(90deg,var(--azul),var(--rosa));-webkit-background-clip:text;background-clip:text;color:transparent;}
   .acciones{display:flex;gap:10px;flex-wrap:wrap;}
@@ -49,10 +49,11 @@
   /* ---------- TABLA ---------- */
   .tabla-box{background:#fff;border-radius:20px;box-shadow:0 8px 24px rgba(11,61,145,.08);overflow-x:auto;}
   table{width:100%;border-collapse:collapse;}
-  th,td{padding:12px 16px;text-align:left;border-bottom:1px solid #edf2fc;font-size:.9rem;white-space:nowrap;}
-  th{background:#f0f5ff;color:var(--azul);font-weight:800;font-size:.8rem;text-transform:uppercase;letter-spacing:.5px;}
+  th,td{padding:10px 10px;text-align:left;border-bottom:1px solid #edf2fc;font-size:.86rem;white-space:nowrap;}
+  th{background:#f0f5ff;color:var(--azul);font-weight:800;font-size:.76rem;text-transform:uppercase;letter-spacing:.4px;}
   tr:last-child td{border-bottom:none;}
   tr:hover td{background:#fafcff;}
+  .col-mob{display:none;}
   .estado{display:inline-block;font-size:.74rem;font-weight:800;padding:4px 10px;border-radius:50px;white-space:nowrap;}
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:#1b2a4a;color:#fff;padding:12px 22px;border-radius:50px;font-size:.9rem;font-weight:600;opacity:0;pointer-events:none;transition:.3s;z-index:600;}
   .toast.mostrar{opacity:1;transform:translateX(-50%) translateY(0);}
@@ -101,7 +102,7 @@
   .coste-input{width:62px;text-align:center;padding:6px 4px;border:2px solid #d1fae5;background:#f0fdf9;border-radius:8px;font-weight:700;font-size:.84rem;outline:none;color:#047857;}
   .coste-input:focus{border-color:var(--verde);}
   .precio-final{font-weight:800;color:#0b3d91;font-size:.86rem;white-space:nowrap;}
-  .prod-link{cursor:pointer;color:var(--azul);transition:.15s;max-width:460px;overflow:hidden;text-overflow:ellipsis;}
+  .prod-link{cursor:pointer;color:var(--azul);transition:.15s;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .prod-link:hover{color:var(--rosa);text-decoration:underline;}
   .edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
   .edit-field{display:flex;flex-direction:column;gap:4px;}
@@ -135,10 +136,12 @@
     .nota-local{padding:9px 12px;font-size:.76rem;margin-bottom:12px;}
     table{min-width:0;table-layout:fixed;}
     th,td{padding:6px 4px;font-size:.66rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .col-pc{display:none;}
+    .col-mob{display:table-cell;}
     th:nth-child(1),td:nth-child(1){width:38%;}
     th:nth-child(2),td:nth-child(2){width:18%;}
-    th:nth-child(3),td:nth-child(3){width:18%;text-align:center;}
-    th:nth-child(4),td:nth-child(4){width:26%;text-align:right;overflow:visible;}
+    th.col-mob,td.col-mob{width:18%;text-align:center;}
+    th:last-child,td:last-child{width:26%;text-align:right;overflow:visible;}
     .estado{font-size:.56rem;padding:2px 5px;}
     .precio-final{font-size:.66rem;}
     .ctrl{justify-content:flex-end;gap:2px;}
@@ -224,7 +227,10 @@
         <tr>
           <th>Producto</th>
           <th>Estado</th>
-          <th>Venta €</th>
+          <th class="col-pc">Compra €</th>
+          <th class="col-pc">Venta €</th>
+          <th class="col-pc">Dto. %</th>
+          <th>Final €</th>
           <th>Stock</th>
         </tr>
       </thead>
@@ -972,7 +978,7 @@ function renderTabla() {
   if (typeof productos === 'undefined' || !Array.isArray(productos)) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="4" style="text-align:center;padding:30px;color:#c0392b;">
+        <td colspan="7" style="text-align:center;padding:30px;color:#c0392b;">
           ⚠️ No se cargó <b>js/productos.js</b>. Asegúrate de abrir <code>admin.html</code> dentro de tu carpeta de CoralPrint junto a <code>index.html</code> y <code>js/productos.js</code>.
         </td>
       </tr>`;
@@ -980,6 +986,7 @@ function renderTabla() {
   }
   const guardados = leerStockGuardado();
   const preciosGuardados = leerPreciosGuardados();
+  const costesGuardados = leerCostesGuardados();
   const nombresGuardados = leerNombresGuardados();
   const lista = productos.filter(p => {
     if (categoriaActiva !== 'todos' && p.cat !== categoriaActiva) return false;
@@ -994,7 +1001,7 @@ function renderTabla() {
   if (lista.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="4" style="text-align:center;padding:24px;color:#5a6b8c;">
+        <td colspan="7" style="text-align:center;padding:24px;color:#5a6b8c;">
           No hay productos que coincidan con este filtro.
         </td>
       </tr>`;
@@ -1003,13 +1010,17 @@ function renderTabla() {
       const s = obtenerStockActual(p, guardados);
       const pr = obtenerPrecioActual(p, preciosGuardados);
       const dto = obtenerDescuentoActual(p, preciosGuardados);
+      const coste = obtenerCosteActual(p, costesGuardados);
       const finalP = calcularFinal(pr, dto);
       const nombre = obtenerNombreActual(p, nombresGuardados);
       return `
         <tr>
-          <td class="prod-link" onclick="abrirModalProducto(${p.id})" title="Clic para editar todo"><b>${p.emoji || '📦'} ${nombre}</b></td>
+          <td class="prod-link" onclick="abrirModalProducto(${p.id})" title="Clic para editar nombre, descripción o tallas"><b>${p.emoji || '📦'} ${nombre}</b></td>
           <td id="estado-${p.id}">${badgeEstado(s)}</td>
-          <td class="precio-final">€${finalP.toFixed(2)}${dto > 0 ? ` <small style="color:#c0392b;">(-${dto}%)</small>` : ''}</td>
+          <td class="col-pc"><input type="number" class="coste-input" id="coste-${p.id}" min="0" step="0.01" value="${coste.toFixed(2)}" oninput="actualizarPrecioLocal(${p.id})"></td>
+          <td class="col-pc"><input type="number" class="price-input" id="precio-${p.id}" min="0" step="0.01" value="${pr.toFixed(2)}" oninput="actualizarPrecioLocal(${p.id})"></td>
+          <td class="col-pc"><input type="number" class="dto-input" id="dto-${p.id}" min="0" max="99" value="${dto}" oninput="actualizarPrecioLocal(${p.id})"></td>
+          <td class="precio-final" id="final-${p.id}">€${finalP.toFixed(2)}${dto > 0 ? ` <small style="color:#c0392b;">(-${dto}%)</small>` : ''}</td>
           <td>
             <div class="ctrl">
               <button type="button" onclick="ajustar(${p.id}, -1)">−</button>
