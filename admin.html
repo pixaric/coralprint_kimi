@@ -12,7 +12,7 @@
   }
   *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif;}
   body{background:var(--fondo);color:var(--texto);padding:20px;}
-  .wrap{max-width:960px;margin:auto;}
+  .wrap{max-width:1180px;margin:auto;}
   header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;background:#fff;padding:18px 24px;border-radius:20px;box-shadow:0 8px 24px rgba(11,61,145,.08);margin-bottom:20px;}
   header h1{font-size:1.35rem;background:linear-gradient(90deg,var(--azul),var(--rosa));-webkit-background-clip:text;background-clip:text;color:transparent;}
   .acciones{display:flex;gap:10px;flex-wrap:wrap;}
@@ -47,9 +47,9 @@
   .nota-local{background:#fff8e6;border:1px solid #ffe08a;color:#8a6100;padding:12px 16px;border-radius:14px;font-size:.86rem;margin-bottom:18px;line-height:1.45;}
 
   /* ---------- TABLA ---------- */
-  .tabla-box{background:#fff;border-radius:20px;box-shadow:0 8px 24px rgba(11,61,145,.08);overflow:hidden;}
+  .tabla-box{background:#fff;border-radius:20px;box-shadow:0 8px 24px rgba(11,61,145,.08);overflow-x:auto;}
   table{width:100%;border-collapse:collapse;}
-  th,td{padding:12px 16px;text-align:left;border-bottom:1px solid #edf2fc;font-size:.9rem;}
+  th,td{padding:12px 16px;text-align:left;border-bottom:1px solid #edf2fc;font-size:.9rem;white-space:nowrap;}
   th{background:#f0f5ff;color:var(--azul);font-weight:800;font-size:.8rem;text-transform:uppercase;letter-spacing:.5px;}
   tr:last-child td{border-bottom:none;}
   tr:hover td{background:#fafcff;}
@@ -101,7 +101,7 @@
   .coste-input{width:62px;text-align:center;padding:6px 4px;border:2px solid #d1fae5;background:#f0fdf9;border-radius:8px;font-weight:700;font-size:.84rem;outline:none;color:#047857;}
   .coste-input:focus{border-color:var(--verde);}
   .precio-final{font-weight:800;color:#0b3d91;font-size:.86rem;white-space:nowrap;}
-  .prod-link{cursor:pointer;color:var(--azul);transition:.15s;}
+  .prod-link{cursor:pointer;color:var(--azul);transition:.15s;max-width:460px;overflow:hidden;text-overflow:ellipsis;}
   .prod-link:hover{color:var(--rosa);text-decoration:underline;}
   .edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
   .edit-field{display:flex;flex-direction:column;gap:4px;}
