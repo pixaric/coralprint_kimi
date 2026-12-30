@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRM y Métricas — CoralPrint</title>
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+<div class="pin-overlay" id="pin-overlay">
+  <div class="pin-card">
+    <h2>🔒 Acceso CRM</h2>
+    <p>Inicia sesión con tu cuenta de Firebase para ver tus métricas financieras</p>
+    <input type="email" class="pin-input" id="login-email" placeholder="Tu correo electrónico" autocomplete="username">
+    <input type="password" class="pin-input" id="login-pass" placeholder="Tu contraseña" autocomplete="current-password" onkeydown="if(event.key==='Enter')iniciarSesion()">
+    <div class="pin-error" id="pin-error"></div>
+    <button type="button" class="btn btn-volver" id="btn-login" style="width:100%;justify-content:center;" onclick="iniciarSesion()">Entrar al CRM</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>📊 CRM y Finanzas — CoralPrint</h1>
+      <p style="font-size:.82rem;color:#5a6b8c;">Control de ingresos, gastos, inversión en stock y previsión de beneficio</p>
+    </div>
+    <div class="acciones">
+      <a href="admin.html" class="btn btn-pedidos">⚙️ Panel Stock</a>
+      <a href="index.html" class="btn btn-volver">🏪 Ver tienda</a>
+    </div>
+  </header>
+
+  <div class="nota-local" id="nota-crm">
+    💡 Los datos de <b>inversión</b> y <b>previsión</b> se calculan con el precio de compra, venta y stock actual de tus productos.
+  </div>
+
+  <!-- KPIs FINANCIEROS -->
+  <div class="kpi-grid">
+    <div class="crm-card">
+      <span class="label">💶 Ingresos totales</span>
+      <span class="num" id="kpi-ingresos">€0.00</span>
+      <span class="sub" id="kpi-pedidos">0 pedidos activos</span>
+    </div>
+    <div class="crm-card beneficio">
+      <span class="label">📈 Beneficio bruto</span>
+      <span class="num" id="kpi-bruto">€0.00</span>
+      <span class="sub" id="kpi-margen">Margen: 0%</span>
+    </div>
+    <div class="crm-card gasto">
+      <span class="label">🧾 Gastos extra</span>
+      <span class="num" id="kpi-gastos">€0.00</span>
+      <span class="sub" id="kpi-gastos-cnt">0 registros</span>
+    </div>
+    <div class="crm-card beneficio">
+      <span class="label">💰 Beneficio neto</span>
+      <span class="num" id="kpi-neto">€0.00</span>
+      <span class="sub">Bruto − Gastos</span>
+    </div>
+    <div class="crm-card">
+      <span class="label">🏦 Inversión en stock</span>
+      <span class="num" id="kpi-inversion">€0.00</span>
+      <span class="sub" id="kpi-unidades-stock">0 uds. en almacén</span>
+    </div>
+    <div class="crm-card">
+      <span class="label">🏷️ Valor venta stock</span>
+      <span class="num" id="kpi-valor-venta">€0.00</span>
+      <span class="sub">Si vendieras todo el stock</span>
+    </div>
+    <div class="crm-card prevision">
+      <span class="label">🔮 Previsión beneficio</span>
+      <span class="num" id="kpi-prevision">€0.00</span>
+      <span class="sub">Beneficio potencial del stock</span>
+    </div>
+    <div class="crm-card">
+      <span class="label">🛒 Ticket medio</span>
+      <span class="num" id="kpi-ticket">€0.00</span>
+      <span class="sub" id="kpi-vendidos">0 uds. vendidas</span>
+    </div>
+  </div>
+
+  <!-- INGRESOS POR MES Y TOP PRODUCTOS -->
+  <div class="two-col">
+    <div class="panel">
+      <h2>📅 Ingresos y beneficio por mes</h2>
+      <div id="grafico-meses"><p style="color:#5a6b8c;font-size:.86rem;">Sin datos todavía.</p></div>
+    </div>
+    <div class="panel">
+      <h2>🏆 Top productos más vendidos</h2>
+      <div id="top-productos"><p style="color:#5a6b8c;font-size:.86rem;">Sin ventas todavía.</p></div>
+    </div>
+  </div>
+
+  <!-- REGISTRO DE GASTOS -->
+  <div class="panel">
+    <h2>🧾 Gastos operativos (material, transporte, publicidad...)</h2>
+    <div class="gasto-form">
+      <select id="gasto-cat">
+        <option value="Material">📦 Material</option>
+        <option value="Transporte">🚚 Transporte</option>
+        <option value="Embalaje">🎁 Embalaje</option>
+        <option value="Publicidad">📣 Publicidad</option>
+        <option value="Herramientas">🛠️ Herramientas</option>
+        <option value="Otros">📝 Otros</option>
+      </select>
+      <input type="text" id="gasto-desc" placeholder="Descripción (ej: Envío proveedor)" maxlength="80">
+      <input type="number" id="gasto-importe" min="0" step="0.01" placeholder="Importe €">
+      <input type="date" id="gasto-fecha">
+      <button type="button" class="btn btn-guardar" onclick="agregarGasto()">➕ Añadir</button>
+    </div>
+    <div class="tabla-box" style="box-shadow:none;border:1px solid #edf2fc;">
+      <table>
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Categoría</th>
+            <th>Descripción</th>
+            <th>Importe</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tbody-gastos"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="js/productos.js"></script>
+<script>
+const STORAGE_KEY = 'coralprint_stock';
+const PRECIOS_KEY = 'coralprint_precios';
+const COSTES_KEY = 'coralprint_costes';
+const PEDIDOS_KEY = 'coralprint_pedidos';
+const GASTOS_KEY = 'coralprint_gastos';
+
+let stockData = {}, preciosData = {}, costesData = {}, pedidosData = {}, gastosData = {};
+let firebaseToken = sessionStorage.getItem('coralprint_id_token') || '';
+
+function tieneFirebase() {
+  return typeof FIREBASE_URL !== 'undefined' && FIREBASE_URL.trim() !== '';
+}
+
+function fmt(n) { return '€' + Number(n || 0).toFixed(2); }
+
+function mostrarToast(msg) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('mostrar');
+  setTimeout(() => el.classList.remove('mostrar'), 2200);
+}
+
+const fechaInp = document.getElementById('gasto-fecha');
+if (fechaInp) fechaInp.value = new Date().toISOString().slice(0, 10);
+
+async function iniciarSesion() {
+  const email = document.getElementById('login-email')?.value.trim() || '';
+  const password = document.getElementById('login-pass')?.value || '';
+  const err = document.getElementById('pin-error');
+  const btn = document.getElementById('btn-login');
+  if (!email || !password) { if (err) err.textContent = 'Escribe tu correo y contraseña'; return; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Verificando...'; }
+  try {
+    const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(FIREBASE_API_KEY)}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, returnSecureToken: true })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.idToken) {
+      if (err) err.textContent = 'Correo o contraseña incorrectos';
+    } else {
+      firebaseToken = data.idToken;
+      sessionStorage.setItem('coralprint_id_token', firebaseToken);
+      document.getElementById('pin-overlay').style.display = 'none';
+      cargarDatos();
+    }
+  } catch (e) {
+    if (err) err.textContent = 'Error de conexión con Firebase';
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Entrar al CRM'; }
+  }
+}
+
+if (firebaseToken) {
+  document.getElementById('pin-overlay').style.display = 'none';
+}
+
+function obtenerStockTotal(p) {
+  if (Array.isArray(p.tallas) && p.tallas.length > 0 && p.stockTallas) {
+    return p.tallas.reduce((s, t) => {
+      const k = `${p.id}_${t}`;
+      return s + (typeof stockData[k] === 'number' ? stockData[k] : (p.stockTallas[t] || 0));
+    }, 0);
+  }
+  return typeof stockData[p.id] === 'number' ? stockData[p.id] : (typeof p.stock === 'number' ? p.stock : 0);
+}
+
+function obtenerCoste(p) {
+  return typeof costesData[p.id] === 'number' ? costesData[p.id] : (typeof p.coste === 'number' ? p.coste : 0);
+}
+
+function obtenerPrecioFinal(p) {
+  const prObj = preciosData[p.id];
+  const base = (prObj && typeof prObj.precio === 'number') ? prObj.precio : (p.precio || 0);
+  const dto = (prObj && typeof prObj.descuento === 'number') ? prObj.descuento : (p.descuento || 0);
+  return dto ? +(base * (1 - dto / 100)).toFixed(2) : base;
+}
+
+async function cargarDatos() {
+  try {
+    stockData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    preciosData = JSON.parse(localStorage.getItem(PRECIOS_KEY)) || {};
+    costesData = JSON.parse(localStorage.getItem(COSTES_KEY)) || {};
+    gastosData = JSON.parse(localStorage.getItem(GASTOS_KEY)) || {};
+    const pedLocal = JSON.parse(localStorage.getItem(PEDIDOS_KEY)) || [];
+    if (Array.isArray(pedLocal)) pedLocal.forEach((v, i) => { pedidosData['local_' + i] = v; });
+  } catch (e) {}
+
+  if (tieneFirebase()) {
+    const authParam = firebaseToken ? `?auth=${encodeURIComponent(firebaseToken)}` : '';
+    try {
+      const [rS, rP, rC, rPed, rG] = await Promise.all([
+        fetch(`${FIREBASE_URL}/stock.json`),
+        fetch(`${FIREBASE_URL}/precios.json`),
+        firebaseToken ? fetch(`${FIREBASE_URL}/costes.json${authParam}`) : Promise.resolve(null),
+        firebaseToken ? fetch(`${FIREBASE_URL}/pedidos.json${authParam}`) : Promise.resolve(null),
+        firebaseToken ? fetch(`${FIREBASE_URL}/gastos.json${authParam}`) : Promise.resolve(null)
+      ]);
+      if (rS.ok) { const d = await rS.json(); if (d && typeof d === 'object') stockData = d; }
+      if (rP.ok) { const d = await rP.json(); if (d && typeof d === 'object') preciosData = d; }
+      if (rC && rC.ok) { const d = await rC.json(); if (d && typeof d === 'object') costesData = d; }
+      if (rPed && rPed.ok) { const d = await rPed.json(); if (d && typeof d === 'object') pedidosData = d; }
+      if (rG && rG.ok) { const d = await rG.json(); if (d && typeof d === 'object') gastosData = d; }
+      document.getElementById('nota-crm').innerHTML = '🟢 <b>CRM conectado a Firebase:</b> métricas, stock y gastos sincronizados en tiempo real.';
+    } catch (e) {
+      console.warn('Error cargando Firebase en CRM:', e);
+    }
+  }
+  renderTodo();
+}
+
+function renderTodo() {
+  // 1. Ventas, ingresos, beneficio bruto, meses y top productos
+  const pedidos = Object.values(pedidosData).filter(p => p && typeof p === 'object' && !p.cancelado);
+  let ingresos = 0, bruto = 0, unidadesVendidas = 0;
+  const porMes = {};
+  const porProd = {};
+
+  pedidos.forEach(ped => {
+    const mes = (ped.fecha || '').slice(0, 7) || 'Sin fecha';
+    if (!porMes[mes]) porMes[mes] = { ingresos: 0, beneficio: 0 };
+
+    if (Array.isArray(ped.items)) {
+      ped.items.forEach(it => {
+        const cant = Number(it.cant) || 0;
+        const pv = Number(it.precioFinal) || 0;
+        const pc = typeof costesData[it.id] === 'number' ? costesData[it.id] : 0;
+        const ing = pv * cant;
+        const ben = (pv - pc) * cant;
+        ingresos += ing;
+        bruto += ben;
+        unidadesVendidas += cant;
+        porMes[mes].ingresos += ing;
+        porMes[mes].beneficio += ben;
+
+        const keyP = it.nombre || `ID ${it.id}`;
+        if (!porProd[keyP]) porProd[keyP] = { cant: 0, ingresos: 0 };
+        porProd[keyP].cant += cant;
+        porProd[keyP].ingresos += ing;
+      });
+    } else {
+      const ing = Number(ped.total) || 0;
+      ingresos += ing;
+      unidadesVendidas += Number(ped.unidades) || 0;
+      porMes[mes].ingresos += ing;
+    }
+  });
+
+  // 2. Gastos
+  const gastosArr = Object.entries(gastosData).filter(([, v]) => v && typeof v === 'object');
+  const totalGastos = gastosArr.reduce((s, [, g]) => s + (Number(g.importe) || 0), 0);
+  const neto = bruto - totalGastos;
+
+  // 3. Inversión en stock y previsión de beneficio
+  let inversion = 0, valorVenta = 0, udsStock = 0;
+  if (typeof productos !== 'undefined' && Array.isArray(productos)) {
+    productos.forEach(p => {
+      const st = obtenerStockTotal(p);
+      if (st <= 0) return;
+      udsStock += st;
+      inversion += st * obtenerCoste(p);
+      valorVenta += st * obtenerPrecioFinal(p);
+    });
+  }
+  const prevision = valorVenta - inversion;
+
+  // Pintar KPIs
+  document.getElementById('kpi-ingresos').textContent = fmt(ingresos);
+  document.getElementById('kpi-pedidos').textContent = `${pedidos.length} pedido(s) activo(s)`;
+  document.getElementById('kpi-bruto').textContent = fmt(bruto);
+  document.getElementById('kpi-margen').textContent = `Margen: ${ingresos > 0 ? Math.round((bruto / ingresos) * 100) : 0}%`;
+  document.getElementById('kpi-gastos').textContent = fmt(totalGastos);
+  document.getElementById('kpi-gastos-cnt').textContent = `${gastosArr.length} registro(s)`;
+  document.getElementById('kpi-neto').textContent = fmt(neto);
+  document.getElementById('kpi-neto').style.color = neto >= 0 ? '#00a378' : '#c0392b';
+  document.getElementById('kpi-inversion').textContent = fmt(inversion);
+  document.getElementById('kpi-unidades-stock').textContent = `${udsStock} uds. en almacén`;
+  document.getElementById('kpi-valor-venta').textContent = fmt(valorVenta);
+  document.getElementById('kpi-prevision').textContent = fmt(prevision);
+  document.getElementById('kpi-ticket').textContent = fmt(pedidos.length > 0 ? ingresos / pedidos.length : 0);
+  document.getElementById('kpi-vendidos').textContent = `${unidadesVendidas} uds. vendidas`;
+
+  // Gráfico por mes
+  const meses = Object.keys(porMes).sort().reverse();
+  const maxIng = Math.max(1, ...meses.map(m => porMes[m].ingresos));
+  const contMeses = document.getElementById('grafico-meses');
+  contMeses.innerHTML = meses.length === 0
+    ? '<p style="color:#5a6b8c;font-size:.86rem;">Aún no hay ventas registradas.</p>'
+    : meses.map(m => {
+        const pct = Math.round((porMes[m].ingresos / maxIng) * 100);
+        return `<div class="bar-row">
+          <span class="bar-label">${m}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+          <span class="bar-val">${fmt(porMes[m].ingresos)} <small style="color:#00a378;">(${fmt(porMes[m].beneficio)})</small></span>
+        </div>`;
+      }).join('');
+
+  // Top productos
+  const top = Object.entries(porProd).sort((a, b) => b[1].cant - a[1].cant).slice(0, 6);
+  const contTop = document.getElementById('top-productos');
+  contTop.innerHTML = top.length === 0
+    ? '<p style="color:#5a6b8c;font-size:.86rem;">Aún no hay ventas registradas.</p>'
+    : top.map(([nom, d], i) => `
+        <div class="ped-item-row" style="font-size:.84rem;">
+          <span><b>#${i + 1}</b> ${nom}</span>
+          <span><b>${d.cant} uds.</b> · ${fmt(d.ingresos)}</span>
+        </div>`).join('');
+
+  // Tabla de gastos
+  const tbodyG = document.getElementById('tbody-gastos');
+  const sortedG = gastosArr.sort((a, b) => (b[1].fecha || '').localeCompare(a[1].fecha || ''));
+  tbodyG.innerHTML = sortedG.length === 0
+    ? '<tr><td colspan="5" style="text-align:center;color:#5a6b8c;padding:18px;">No hay gastos registrados.</td></tr>'
+    : sortedG.map(([key, g]) => `
+        <tr>
+          <td>${g.fecha || ''}</td>
+          <td><b>${g.categoria || 'Otros'}</b></td>
+          <td>${g.desc || ''}</td>
+          <td style="color:#c0392b;font-weight:800;">−${fmt(g.importe)}</td>
+          <td style="text-align:right;"><button type="button" class="btn btn-danger" onclick="borrarGasto('${key}')">🗑️</button></td>
+        </tr>`).join('');
+}
+
+async function agregarGasto() {
+  const categoria = document.getElementById('gasto-cat').value;
+  const desc = (document.getElementById('gasto-desc').value || '').trim();
+  const importe = +parseFloat(document.getElementById('gasto-importe').value || 0).toFixed(2);
+  const fecha = document.getElementById('gasto-fecha').value || new Date().toISOString().slice(0, 10);
+  if (!desc || importe <= 0) {
+    mostrarToast('⚠️ Escribe una descripción y un importe mayor que 0');
+    return;
+  }
+  const gasto = { categoria, desc, importe, fecha };
+
+  if (tieneFirebase() && firebaseToken) {
+    try {
+      const res = await fetch(`${FIREBASE_URL}/gastos.json?auth=${encodeURIComponent(firebaseToken)}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(gasto)
+      });
+      if (res.ok) {
+        const d = await res.json();
+        gastosData[d.name] = gasto;
+      } else {
+        gastosData['local_' + Date.now()] = gasto;
+      }
+    } catch (e) {
+      gastosData['local_' + Date.now()] = gasto;
+    }
+  } else {
+    gastosData['local_' + Date.now()] = gasto;
+  }
+  localStorage.setItem(GASTOS_KEY, JSON.stringify(gastosData));
+  document.getElementById('gasto-desc').value = '';
+  document.getElementById('gasto-importe').value = '';
+  renderTodo();
+  mostrarToast('✅ Gasto añadido');
+}
+
+async function borrarGasto(key) {
+  delete gastosData[key];
+  localStorage.setItem(GASTOS_KEY, JSON.stringify(gastosData));
+  if (tieneFirebase() && firebaseToken && !key.startsWith('local_')) {
+    try {
+      await fetch(`${FIREBASE_URL}/gastos/${encodeURIComponent(key)}.json?auth=${encodeURIComponent(firebaseToken)}`, {
+        method: 'DELETE'
+      });
+    } catch (e) {}
+  }
+  renderTodo();
+  mostrarToast('🗑️ Gasto eliminado');
+}
+
+cargarDatos();
+</script>
+</body>
+</html>
