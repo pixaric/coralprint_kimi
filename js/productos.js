@@ -103,6 +103,23 @@ const productos = [
    imgs:[{img:"img_productos/portafoto/02.webp",tag:""}]},
   {id:300, cat:'prod', variantes:false, nombre:"Marco fotos ETERNAL 10x15 vertical", desc:"Descripción corta aquí.", precio:0, stock:0, emoji:"🛋️", badge:'',
    imgs:[{img:"img_productos/portafoto/03.webp",tag:""}]},
+//fotopanel)
+   {id:303, cat:'prod', variantes:false, nombre:"Fotopanel cristal esmerilado sublimable - 18x23cm", desc:"Descripción corta aquí.", precio:0, stock:0, emoji:"🛋️", badge:'',
+   imgs:[{img:"img_productos/fotopanel/01.webp",tag:""},
+         {img:"img_productos/fotopanel/01a.webp",tag:""}]},
+
+   {id:304, cat:'prod', variantes:false, nombre:"Fotopanel de aluminio sublimable 10x15cm ", desc:"Descripción corta aquí.", precio:0, stock:0, emoji:"🛋️", badge:'',
+   imgs:[{img:"img_productos/fotopanel/02.webp",tag:""},
+         {img:"img_productos/fotopanel/02a.webp",tag:""}]},
+
+   {id:305, cat:'prod', variantes:false, nombre:"Fotopanel pizarra sublimable - Rectangular 15x20cm Brillo", desc:"Descripción corta aquí.", precio:0, stock:0, emoji:"🛋️", badge:'',
+   imgs:[{img:"img_productos/fotopanel/03.webp",tag:""},
+         {img:"img_productos/fotopanel/03a.webp",tag:""}]},
+
+   {id:306, cat:'prod', variantes:false, nombre:"Fotopanel pizarra sublimable - Corazón 15x15cm ", desc:"Descripción corta aquí.", precio:0, stock:0, emoji:"🛋️", badge:'',
+   imgs:[{img:"img_productos/fotopanel/04.webp",tag:""},
+         {img:"img_productos/fotopanel/04a.webp",tag:""}]},
+,
 
   /* ═══════════════ 350–399 · 👜 BOLSOS Y ACCESORIOS ═══════════════ */
   // Pega aquí bolsos y accesorios (id: 350, 351, 352...)
