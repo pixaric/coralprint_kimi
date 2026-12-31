@@ -37,6 +37,12 @@
     💡 Los datos de <b>inversión</b> y <b>previsión</b> se calculan con el precio de compra, venta y stock actual de tus productos.
   </div>
 
+  <nav class="filtros" id="filtros-crm" aria-label="Filtrar por periodo">
+    <button type="button" class="filtro-btn activo" data-per="todo" onclick="filtrarPeriodo('todo', this)">✨ Todo</button>
+    <button type="button" class="filtro-btn" data-per="mes" onclick="filtrarPeriodo('mes', this)">📅 Este mes</button>
+    <button type="button" class="filtro-btn" data-per="anterior" onclick="filtrarPeriodo('anterior', this)">⏪ Mes pasado</button>
+  </nav>
+
   <!-- KPIs FINANCIEROS -->
   <div class="kpi-grid">
     <div class="crm-card">
@@ -138,13 +144,35 @@ const PEDIDOS_KEY = 'coralprint_pedidos';
 const GASTOS_KEY = 'coralprint_gastos';
 
 let stockData = {}, preciosData = {}, costesData = {}, pedidosData = {}, gastosData = {};
+let periodoActivo = 'todo';
 let firebaseToken = sessionStorage.getItem('coralprint_id_token') || '';
+
+function filtrarPeriodo(per, btn) {
+  periodoActivo = per;
+  document.querySelectorAll('#filtros-crm .filtro-btn').forEach(b => b.classList.remove('activo'));
+  if (btn) btn.classList.add('activo');
+  renderTodo();
+}
+
+function coincidePeriodo(fechaStr) {
+  if (periodoActivo === 'todo') return true;
+  if (!fechaStr) return false;
+  const mesStr = String(fechaStr).slice(0, 7);
+  const ahora = new Date();
+  const y = ahora.getFullYear();
+  const m = ahora.getMonth();
+  const esteMes = `${y}-${String(m + 1).padStart(2, '0')}`;
+  if (periodoActivo === 'mes') return mesStr === esteMes;
+  const ant = new Date(y, m - 1, 1);
+  const mesAnt = `${ant.getFullYear()}-${String(ant.getMonth() + 1).padStart(2, '0')}`;
+  return mesStr === mesAnt;
+}
+
+function fmt(n) { return '€' + Number(n || 0).toFixed(2); }
 
 function tieneFirebase() {
   return typeof FIREBASE_URL !== 'undefined' && FIREBASE_URL.trim() !== '';
 }
-
-function fmt(n) { return '€' + Number(n || 0).toFixed(2); }
 
 function mostrarToast(msg) {
   const el = document.getElementById('toast');
@@ -259,7 +287,7 @@ async function cargarDatos() {
 
 function renderTodo() {
   // 1. Ventas, ingresos, beneficio bruto, meses y top productos
-  const pedidos = Object.values(pedidosData).filter(p => p && typeof p === 'object' && !p.cancelado);
+  const pedidos = Object.values(pedidosData).filter(p => p && typeof p === 'object' && !p.cancelado && coincidePeriodo(p.fecha));
   let ingresos = 0, bruto = 0, unidadesVendidas = 0;
   const porMes = {};
   const porProd = {};
@@ -295,7 +323,7 @@ function renderTodo() {
   });
 
   // 2. Gastos
-  const gastosArr = Object.entries(gastosData).filter(([, v]) => v && typeof v === 'object');
+  const gastosArr = Object.entries(gastosData).filter(([, v]) => v && typeof v === 'object' && coincidePeriodo(v.fecha));
   const totalGastos = gastosArr.reduce((s, [, g]) => s + (Number(g.importe) || 0), 0);
   const neto = bruto - totalGastos;
 

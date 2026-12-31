@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Producto — CoralPrint</title>
+<meta property="og:title" content="CoralPrint — Productos personalizados">
+<meta property="og:description" content="Sublimación e impresión profesional. Personaliza con tu foto o diseño.">
+<meta property="og:image" content="logo.png">
+<meta property="og:type" content="product">
 <link rel="icon" type="image/png" href="logo.png">
 <link rel="stylesheet" href="css/estilos.css">
 <style>
@@ -14,7 +18,7 @@
   .prod-galeria{position:relative;border-radius:18px;overflow:hidden;background:#f0f5ff;aspect-ratio:1/1;}
   .prod-galeria .slide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:4rem;opacity:0;pointer-events:none;transition:.25s;}
   .prod-galeria .slide.activo{opacity:1;pointer-events:auto;}
-  .prod-galeria .slide img{width:100%;height:100%;object-fit:cover;}
+  .prod-galeria .slide img{width:100%;height:100%;object-fit:cover;cursor:zoom-in;}
   .prod-det{display:flex;flex-direction:column;gap:12px;}
   .prod-det h1{font-size:1.55rem;color:var(--azul);line-height:1.2;}
   .prod-desc{font-size:.94rem;color:#475569;line-height:1.55;}
@@ -54,6 +58,16 @@
   .foto-zoom-overlay img{max-width:95vw;max-height:90vh;object-fit:contain;border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.45);}
   .resena-respuesta{margin-top:8px;padding:10px 12px;border-left:4px solid var(--azul2);background:#eef5ff;border-radius:0 12px 12px 0;font-size:.84rem;color:#1e3a8a;}
   .resena-respuesta b{display:block;margin-bottom:2px;font-size:.8rem;}
+  .rel-wrap{margin-top:26px;background:#fff;border-radius:24px;padding:22px;box-shadow:0 10px 30px rgba(11,61,145,.08);}
+  .rel-wrap h2{font-size:1.2rem;color:var(--azul);margin-bottom:14px;}
+  .rel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;}
+  .rel-card{text-decoration:none;color:inherit;border:1px solid #e6eefb;border-radius:16px;overflow:hidden;background:#fafcff;display:flex;flex-direction:column;transition:.2s;}
+  .rel-card:hover{transform:translateY(-3px);border-color:var(--azul2);box-shadow:0 8px 20px rgba(11,61,145,.08);}
+  .rel-card .rel-img{aspect-ratio:1/1;background:#f0f5ff;display:flex;align-items:center;justify-content:center;font-size:2.4rem;overflow:hidden;}
+  .rel-card .rel-img img{width:100%;height:100%;object-fit:cover;}
+  .rel-card .rel-info{padding:10px 12px;}
+  .rel-card .rel-info h3{font-size:.88rem;color:var(--azul);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .rel-card .rel-info span{font-weight:800;color:#00a378;font-size:.92rem;}
 
   @media(max-width:780px){
     .prod-layout{grid-template-columns:1fr;padding:16px;gap:16px;}
@@ -72,7 +86,7 @@
         <div class="eslogan">Tus ideas, en colores reales</div>
       </div>
     </a>
-    <a href="index.html" class="carrito-btn" style="text-decoration:none;">🏪 <span class="txt">Tienda</span> <span class="contador" id="contador-prod">0</span></a>
+    <a href="index.html?abrirCarrito=1" class="carrito-btn" style="text-decoration:none;">🛒 <span class="txt">Carrito</span> <span class="contador" id="contador-prod">0</span></a>
   </div>
 </header>
 
@@ -113,6 +127,12 @@
     </div>
 
     <div class="resena-lista" id="resena-lista"></div>
+  </section>
+
+  <!-- PRODUCTOS RELACIONADOS -->
+  <section class="rel-wrap" id="sec-relacionados" style="display:none;">
+    <h2>🔄 También te puede interesar</h2>
+    <div class="rel-grid" id="rel-grid"></div>
   </section>
 </main>
 
@@ -202,6 +222,7 @@ async function cargarTodo() {
   document.title = `${obtenerNombre()} — CoralPrint`;
   renderProducto();
   renderResenas();
+  renderRelacionados();
   document.getElementById('sec-resenas').style.display = 'block';
 }
 
@@ -217,7 +238,7 @@ function renderProducto() {
   const slidesHtml = imgs.map((im, i) => `
     <div class="slide ${i === slideActual ? 'activo' : ''}">
       <span class="tag">${im.tag || ''}</span>
-      ${im.img ? `<img src="${im.img}" alt="${obtenerNombre()}" onerror="this.onerror=null;this.parentNode.textContent='${prod.emoji}'">` : prod.emoji}
+      ${im.img ? `<img src="${im.img}" alt="${obtenerNombre()}" onclick="ampliarFotoResena(this.src)" title="Clic para ampliar" onerror="this.onerror=null;this.parentNode.textContent='${prod.emoji}'">` : prod.emoji}
     </div>`).join('');
 
   const tallasHtml = (Array.isArray(prod.tallas) && prod.tallas.length > 0)
@@ -506,6 +527,63 @@ async function enviarResena() {
   btn.disabled = false;
   btn.textContent = '📤 Publicar opinión';
   renderResenas();
+}
+
+function renderRelacionados() {
+  if (!prod || typeof productos === 'undefined') return;
+  const sec = document.getElementById('sec-relacionados');
+  const grid = document.getElementById('rel-grid');
+  if (!sec || !grid) return;
+
+  const SUBCATS = [
+    { key: 'tazas',       keys: ['taza'] },
+    { key: 'llaveros',    keys: ['llavero'] },
+    { key: 'bolsos',      keys: ['bolsa', 'bolso'] },
+    { key: 'imanes',      keys: ['iman', 'imán'] },
+    { key: 'calendarios', keys: ['calendario'] },
+    { key: 'camisetas',   keys: ['camiseta', 'gorra', 'delantal'] },
+    { key: 'termos',      keys: ['termo', 'botella'] },
+    { key: 'hogar',       keys: ['cojín', 'cojin', 'placa', 'rompecabezas', 'portafoto', 'fotopanel', 'marco', 'bola de nieve'] },
+    { key: 'tech',        keys: ['case', 'celular', 'mouse pad', 'lápices', 'lapices'] },
+    { key: 'impresiones', keys: ['impresión', 'impresion', 'restauración', 'restauracion', 'carnet'] },
+  ];
+
+  const getSubcat = (p) => {
+    if (p.tipo) return p.tipo;
+    const nom = (typeof nombresRemotos[p.id] === 'string' && nombresRemotos[p.id].trim()) ? nombresRemotos[p.id] : p.nombre;
+    const txt = (nom + ' ' + (p.desc || '')).toLowerCase();
+    const enc = SUBCATS.find(sc => sc.keys.some(k => txt.includes(k)));
+    return enc ? enc.key : 'otros';
+  };
+
+  const miSubcat = getSubcat(prod);
+  const otros = productos.filter(p => p.id !== prod.id);
+
+  // 1) Priorizar misma subcategoría (ej: tazas con tazas, calendarios con calendarios)
+  const mismosTipo = otros.filter(p => getSubcat(p) === miSubcat);
+  // 2) Si faltan para llegar a 4, completar con la misma categoría general
+  const mismaCat = otros.filter(p => getSubcat(p) !== miSubcat && p.cat === prod.cat);
+
+  const relacionados = [...mismosTipo, ...mismaCat].slice(0, 4);
+  if (relacionados.length === 0) return;
+
+  grid.innerHTML = relacionados.map(p => {
+    const im = (p.imgs && p.imgs[0] && p.imgs[0].img) || '';
+    const nom = (typeof nombresRemotos[p.id] === 'string' && nombresRemotos[p.id].trim()) ? nombresRemotos[p.id] : p.nombre;
+    const prObj = preciosRemotos[p.id];
+    const base = (prObj && typeof prObj.precio === 'number') ? prObj.precio : (p.precio || 0);
+    const dto = (prObj && typeof prObj.descuento === 'number') ? prObj.descuento : (p.descuento || 0);
+    const pf = dto ? +(base * (1 - dto / 100)).toFixed(2) : base;
+    return `
+      <a class="rel-card" href="producto.html?id=${p.id}">
+        <div class="rel-img">${im ? `<img src="${im}" alt="${nom}" onerror="this.onerror=null;this.parentNode.textContent='${p.emoji}'">` : p.emoji}</div>
+        <div class="rel-info">
+          <h3>${nom}</h3>
+          <span>${fmt(pf)}</span>
+        </div>
+      </a>`;
+  }).join('');
+  sec.style.display = 'block';
 }
 
 cargarTodo();

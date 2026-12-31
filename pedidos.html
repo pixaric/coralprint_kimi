@@ -217,12 +217,29 @@ function linkWhatsAppCliente(p) {
   return `https://wa.me/${num}?text=${txt}`;
 }
 
-async function cargarDatos() {
+function linkWhatsAppListo(p) {
+  const raw = (p.telefono || '').replace(/\D/g, '');
+  if (!raw) return '';
+  const num = raw.length === 9 ? '34' + raw : raw;
+  const txt = encodeURIComponent(`¡Hola ${p.cliente || ''}! 🎉 Tu pedido de *CoralPrint* ya está *listo* (${fmt(p.total)}). ¡Cuando quieras puedes pasar a recogerlo!`);
+  return `https://wa.me/${num}?text=${txt}`;
+}
+
+function copiarResumenPedido(key) {
+  const p = pedidosData[key];
+  if (!p) return;
+  const items = Array.isArray(p.items) ? p.items.map(it => `• ${it.cant}× ${it.nombre}`).join('\n') : `${p.unidades || 0} artículo(s)`;
+  const txt = `Pedido CoralPrint — ${p.cliente || 'Cliente'} (${p.telefono || 'Sin tel.'})\n${items}\nTotal: ${fmt(p.total)}`;
+  const tmp = document.createElement('textarea');
+  tmp.value = txt;
+  document.body.appendChild(tmp);
+  tmp.select();
   try {
-    stockData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
-    const pedLocal = JSON.parse(localStorage.getItem(PEDIDOS_KEY)) || [];
-    if (Array.isArray(pedLocal)) pedLocal.forEach((v, i) => { pedidosData['local_' + i] = v; });
+    document.execCommand('copy');
+    mostrarToast('📋 Resumen copiado');
   } catch (e) {}
+  document.body.removeChild(tmp);
+}
 
   if (tieneFirebase() && firebaseToken) {
     const authParam = `?auth=${encodeURIComponent(firebaseToken)}`;
@@ -358,6 +375,7 @@ function renderPedidos() {
       ? p.items.map(it => `${it.cant}× ${it.nombre}`).join(', ')
       : `${p.unidades || 0} artículo(s)`;
     const waUrl = linkWhatsAppCliente(p);
+    const waListoUrl = linkWhatsAppListo(p);
     const estLabel = { pendiente: '⏳ Pendiente', confirmado: '🔵 Confirmado', completado: '✅ Completado', anulado: '❌ Anulado' }[p._est] || p._est;
     const checkboxAnul = (filtro === 'anulado' && p._est === 'anulado')
       ? `<input type="checkbox" class="ped-check" ${seleccionadosAnulados.has(p.key) ? 'checked' : ''} onchange="toggleSeleccionAnulado('${p.key}', this.checked)">`
@@ -372,6 +390,8 @@ function renderPedidos() {
         <span><span class="ped-badge ${p._est}">${estLabel}</span></span>
         <div class="ped-btns">
           ${waUrl ? `<a class="b-wa" href="${waUrl}" target="_blank" rel="noopener" title="Abrir WhatsApp del cliente">💬 WA</a>` : ''}
+          ${waListoUrl && p._est !== 'anulado' ? `<a class="b-comp" href="${waListoUrl}" target="_blank" rel="noopener" title="Avisar por WhatsApp que está listo">🎉 Listo</a>` : ''}
+          <button type="button" class="b-det" title="Copiar resumen" onclick="copiarResumenPedido('${p.key}')">📋</button>
           ${p._est !== 'anulado' ? `<button type="button" class="b-det" title="Ajustar cantidades" onclick="abrirModalCant('${p.key}')">✏️ Cant.</button>` : ''}
           ${p._est !== 'confirmado' && p._est !== 'anulado' ? `<button type="button" class="b-conf" onclick="cambiarEstado('${p.key}', 'confirmado')">Confirmar</button>` : ''}
           ${p._est !== 'completado' && p._est !== 'anulado' ? `<button type="button" class="b-comp" onclick="cambiarEstado('${p.key}', 'completado')">Completar</button>` : ''}

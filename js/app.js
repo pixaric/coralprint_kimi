@@ -884,6 +884,8 @@ setInterval(() => {
 
 // Si abren un enlace compartido (?prod=ID), abre el producto directamente
 try {
-  const prodParam = parseInt(new URLSearchParams(window.location.search).get('prod'), 10);
+  const params = new URLSearchParams(window.location.search);
+  const prodParam = parseInt(params.get('prod'), 10);
   if (!isNaN(prodParam)) setTimeout(() => abrirLightbox(prodParam), 300);
+  if (params.get('abrirCarrito') === '1') setTimeout(() => abrirCarrito(), 200);
 } catch (e) {}
