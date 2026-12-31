@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Producto — CoralPrint</title>
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="stylesheet" href="css/estilos.css">
+<style>
+  .prod-page{max-width:1080px;margin:20px auto;padding:0 16px 60px;}
+  .prod-back{display:inline-flex;align-items:center;gap:6px;margin-bottom:14px;padding:8px 14px;border-radius:50px;background:#fff;color:var(--azul);font-weight:700;font-size:.88rem;text-decoration:none;box-shadow:0 4px 12px rgba(11,61,145,.08);}
+  .prod-back:hover{background:#eef4ff;}
+  .prod-layout{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;background:#fff;border-radius:24px;padding:22px;box-shadow:0 10px 30px rgba(11,61,145,.08);}
+  .prod-galeria{position:relative;border-radius:18px;overflow:hidden;background:#f0f5ff;aspect-ratio:1/1;}
+  .prod-galeria .slide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:4rem;opacity:0;pointer-events:none;transition:.25s;}
+  .prod-galeria .slide.activo{opacity:1;pointer-events:auto;}
+  .prod-galeria .slide img{width:100%;height:100%;object-fit:cover;}
+  .prod-det{display:flex;flex-direction:column;gap:12px;}
+  .prod-det h1{font-size:1.55rem;color:var(--azul);line-height:1.2;}
+  .prod-desc{font-size:.94rem;color:#475569;line-height:1.55;}
+  .prod-precio-box{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid #edf2fc;border-bottom:1px solid #edf2fc;}
+  .prod-precio-box .precio{font-size:1.6rem;font-weight:800;color:var(--azul);}
+  .prod-rating-resumen{display:flex;align-items:center;gap:6px;font-size:.88rem;font-weight:700;color:#d97706;}
+  .prod-acciones{display:flex;flex-direction:column;gap:8px;margin-top:6px;}
+
+  /* ---------- RESEÑAS ---------- */
+  .resenas-wrap{margin-top:26px;background:#fff;border-radius:24px;padding:22px;box-shadow:0 10px 30px rgba(11,61,145,.08);}
+  .resenas-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px;}
+  .resenas-head h2{font-size:1.2rem;color:var(--azul);}
+  .resena-form{background:#f6f9ff;border:2px solid #e6eefb;border-radius:18px;padding:16px;margin-bottom:20px;display:flex;flex-direction:column;gap:10px;}
+  .resena-form input[type="text"],.resena-form textarea{width:100%;padding:10px 12px;border:2px solid #dfe8fa;border-radius:12px;font-size:.9rem;font-family:inherit;outline:none;background:#fff;}
+  .resena-form input[type="text"]:focus,.resena-form textarea:focus{border-color:var(--azul2);}
+  .estrellas-picker{display:flex;gap:6px;font-size:1.7rem;cursor:pointer;user-select:none;}
+  .estrellas-picker span{color:#cbd5e1;transition:.15s;}
+  .estrellas-picker span.activa{color:#f59e0b;}
+  .resena-foto-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.84rem;color:#475569;}
+  .resena-preview{width:64px;height:64px;border-radius:10px;object-fit:cover;border:2px solid #dfe8fa;display:none;}
+  .resena-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;}
+  .resena-card{border:1px solid #e6eefb;border-radius:16px;padding:14px;background:#fafcff;display:flex;flex-direction:column;gap:6px;}
+  .resena-top{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .resena-autor{font-weight:800;color:var(--azul);font-size:.9rem;}
+  .resena-stars{color:#f59e0b;font-size:.95rem;letter-spacing:1px;}
+  .resena-fecha{font-size:.72rem;color:#64748b;}
+  .resena-msg{font-size:.88rem;color:#334155;line-height:1.45;}
+  .resena-img{width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-top:6px;border:1px solid #e6eefb;}
+
+  @media(max-width:780px){
+    .prod-layout{grid-template-columns:1fr;padding:16px;gap:16px;}
+    .prod-det h1{font-size:1.3rem;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="barra">
+    <a href="index.html" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit;">
+      <img src="logo.png" alt="CoralPrint" class="logo">
+      <div>
+        <div class="nombre">CoralPrint</div>
+        <div class="eslogan">Tus ideas, en colores reales</div>
+      </div>
+    </a>
+    <a href="index.html" class="carrito-btn" style="text-decoration:none;">🏪 <span class="txt">Tienda</span></a>
+  </div>
+</header>
+
+<main class="prod-page">
+  <a href="index.html" class="prod-back">← Volver al catálogo</a>
+
+  <div id="prod-contenido" class="prod-layout">
+    <p style="padding:30px;color:#64748b;">Cargando producto...</p>
+  </div>
+
+  <!-- SECCIÓN DE RESEÑAS -->
+  <section class="resenas-wrap" id="sec-resenas" style="display:none;">
+    <div class="resenas-head">
+      <h2>⭐ Opiniones de clientes (<span id="res-total">0</span>)</h2>
+      <span class="prod-rating-resumen" id="res-media">Sin valoraciones aún</span>
+    </div>
+
+    <div class="resena-form">
+      <div style="font-weight:800;color:var(--azul);font-size:.94rem;">Deja tu valoración</div>
+      <div class="estrellas-picker" id="estrellas-picker" aria-label="Puntuación de 1 a 5 estrellas">
+        <span data-v="1" class="activa">★</span>
+        <span data-v="2" class="activa">★</span>
+        <span data-v="3" class="activa">★</span>
+        <span data-v="4" class="activa">★</span>
+        <span data-v="5" class="activa">★</span>
+      </div>
+      <input type="text" id="res-nombre" placeholder="Tu nombre" maxlength="40">
+      <textarea id="res-texto" rows="3" placeholder="Cuéntanos qué te pareció tu producto..." maxlength="400"></textarea>
+      <div class="resena-foto-row">
+        <label style="cursor:pointer;font-weight:700;color:var(--azul);background:#fff;border:2px solid #dfe8fa;padding:6px 12px;border-radius:10px;">
+          📷 Subir foto de tu producto
+          <input type="file" id="res-foto" accept="image/*" style="display:none;" onchange="procesarFotoResena(this)">
+        </label>
+        <img id="res-preview" class="resena-preview" alt="Vista previa">
+        <span id="res-foto-info" style="font-size:.76rem;color:#64748b;">Opcional</span>
+      </div>
+      <button type="button" class="agregar" id="btn-enviar-resena" onclick="enviarResena()">📤 Publicar opinión</button>
+    </div>
+
+    <div class="resena-lista" id="resena-lista"></div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script src="js/productos.js"></script>
+<script>
+const prodId = parseInt(new URLSearchParams(window.location.search).get('id'), 10);
+const prod = (typeof productos !== 'undefined') ? productos.find(x => x.id === prodId) : null;
+let stockRemoto = {}, preciosRemotos = {}, nombresRemotos = {}, descsRemotas = {};
+let resenasData = {};
+let slideActual = 0;
+let tallaSel = '';
+let carasSel = 1;
+let estrellasSel = 5;
+let fotoBase64 = '';
+
+function fmt(n) { return '€' + Number(n || 0).toFixed(2); }
+function mostrarToast(msg, esError = false) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.toggle('error', esError);
+  el.classList.add('mostrar');
+  setTimeout(() => el.classList.remove('mostrar'), 2400);
+}
+
+function obtenerNombre() {
+  return (typeof nombresRemotos[prod.id] === 'string' && nombresRemotos[prod.id].trim()) ? nombresRemotos[prod.id] : prod.nombre;
+}
+function obtenerDesc() {
+  return (typeof descsRemotas[prod.id] === 'string') ? descsRemotas[prod.id] : (prod.desc || '');
+}
+function obtenerPrecioBase() {
+  return (preciosRemotos[prod.id] && typeof preciosRemotos[prod.id].precio === 'number') ? preciosRemotos[prod.id].precio : (prod.precio || 0);
+}
+function obtenerDto() {
+  return (preciosRemotos[prod.id] && typeof preciosRemotos[prod.id].descuento === 'number') ? preciosRemotos[prod.id].descuento : (prod.descuento || 0);
+}
+function obtenerExtra2() {
+  return (preciosRemotos[prod.id] && typeof preciosRemotos[prod.id].extra2Caras === 'number') ? preciosRemotos[prod.id].extra2Caras : (prod.extra2Caras || 0);
+}
+function precioFinal() {
+  const base = obtenerPrecioBase();
+  const dto = obtenerDto();
+  const pf = dto ? +(base * (1 - dto / 100)).toFixed(2) : base;
+  const extra = (carasSel === 2 && obtenerExtra2() > 0) ? obtenerExtra2() : 0;
+  return +(pf + extra).toFixed(2);
+}
+function obtenerStock(talla) {
+  const t = talla || tallaSel;
+  if (t && prod.stockTallas) {
+    const k = `${prod.id}_${t}`;
+    return typeof stockRemoto[k] === 'number' ? stockRemoto[k] : (prod.stockTallas[t] || 0);
+  }
+  return typeof stockRemoto[prod.id] === 'number' ? stockRemoto[prod.id] : (typeof prod.stock === 'number' ? prod.stock : 0);
+}
+
+async function cargarTodo() {
+  if (!prod) {
+    document.getElementById('prod-contenido').innerHTML = `<p style="padding:30px;color:#c0392b;">⚠️ Producto no encontrado.</p>`;
+    return;
+  }
+  if (typeof FIREBASE_URL !== 'undefined' && FIREBASE_URL) {
+    try {
+      const [rS, rP, rN, rD, rR] = await Promise.all([
+        fetch(`${FIREBASE_URL}/stock.json`),
+        fetch(`${FIREBASE_URL}/precios.json`),
+        fetch(`${FIREBASE_URL}/nombres.json`),
+        fetch(`${FIREBASE_URL}/descripciones.json`),
+        fetch(`${FIREBASE_URL}/resenas/${prod.id}.json`)
+      ]);
+      if (rS.ok) stockRemoto = (await rS.json()) || {};
+      if (rP.ok) preciosRemotos = (await rP.json()) || {};
+      if (rN.ok) nombresRemotos = (await rN.json()) || {};
+      if (rD.ok) descsRemotas = (await rD.json()) || {};
+      if (rR.ok) resenasData = (await rR.json()) || {};
+    } catch (e) {}
+  }
+  if (Array.isArray(prod.tallas) && prod.tallas.length > 0 && !tallaSel) {
+    tallaSel = prod.tallas.find(t => obtenerStock(t) > 0) || prod.tallas[0];
+  }
+  document.title = `${obtenerNombre()} — CoralPrint`;
+  renderProducto();
+  renderResenas();
+  document.getElementById('sec-resenas').style.display = 'block';
+}
+
+function renderProducto() {
+  const cont = document.getElementById('prod-contenido');
+  const s = obtenerStock();
+  const base = obtenerPrecioBase();
+  const dto = obtenerDto();
+  const extra2 = obtenerExtra2();
+  const pf = precioFinal();
+  const imgs = Array.isArray(prod.imgs) ? prod.imgs : [];
+
+  const slidesHtml = imgs.map((im, i) => `
+    <div class="slide ${i === slideActual ? 'activo' : ''}">
+      <span class="tag">${im.tag || ''}</span>
+      ${im.img ? `<img src="${im.img}" alt="${obtenerNombre()}" onerror="this.onerror=null;this.parentNode.textContent='${prod.emoji}'">` : prod.emoji}
+    </div>`).join('');
+
+  const tallasHtml = (Array.isArray(prod.tallas) && prod.tallas.length > 0)
+    ? `<div class="tallas-box">${prod.tallas.map(t => `<button type="button" class="talla-btn ${t === tallaSel ? 'activo' : ''} ${obtenerStock(t) <= 0 ? 'agotado' : ''}" onclick="tallaSel='${t}';renderProducto()">${t}</button>`).join('')}</div>`
+    : '';
+
+  const carasHtml = extra2 > 0
+    ? `<div class="caras-box">
+        <button type="button" class="cara-btn ${carasSel === 1 ? 'activo' : ''}" onclick="carasSel=1;renderProducto()">1 cara</button>
+        <button type="button" class="cara-btn ${carasSel === 2 ? 'activo' : ''}" onclick="carasSel=2;renderProducto()">2 caras (+${fmt(extra2)})</button>
+       </div>`
+    : '';
+
+  cont.innerHTML = `
+    <div class="prod-galeria">
+      ${slidesHtml}
+      ${imgs.length > 1 ? `<button class="carr-btn prev" onclick="moverSlide(-1)">‹</button><button class="carr-btn next" onclick="moverSlide(1)">›</button>` : ''}
+    </div>
+    <div class="prod-det">
+      <h1>${prod.emoji} ${obtenerNombre()}</h1>
+      <div class="prod-rating-resumen" id="res-media-top"></div>
+      <p class="prod-desc">${obtenerDesc()}</p>
+      <div class="prod-precio-box">
+        <span class="precio">${fmt(pf)}</span>
+        ${dto > 0 ? `<span class="precio-old">${fmt(base + (carasSel === 2 ? extra2 : 0))}</span><span class="desc-pct">-${dto}%</span>` : ''}
+        <span class="stock-badge ${s <= 0 ? 'agotado' : (s <= 5 ? 'bajo' : '')}">${s <= 0 ? '❌ Agotado' : `📦 Stock: ${s}`}</span>
+      </div>
+      ${tallasHtml}
+      ${carasHtml}
+      <div class="prod-acciones">
+        <button type="button" class="agregar" ${s <= 0 ? 'disabled' : ''} onclick="pedirPorWhatsApp()">${s <= 0 ? 'Sin stock' : '💬 Pedir este producto por WhatsApp'}</button>
+        <button type="button" class="lb-compartir" onclick="compartirPagina()">🔗 Compartir este producto</button>
+      </div>
+    </div>`;
+  actualizarMediaTop();
+}
+
+function moverSlide(dir) {
+  const n = (prod.imgs || []).length;
+  if (n <= 1) return;
+  slideActual = (slideActual + dir + n) % n;
+  document.querySelectorAll('.prod-galeria .slide').forEach((el, i) => el.classList.toggle('activo', i === slideActual));
+}
+
+function pedirPorWhatsApp() {
+  const im = (prod.imgs && prod.imgs[slideActual]) || {};
+  const extra = [prod.variantes && im.tag ? im.tag : '', tallaSel ? `Talla ${tallaSel}` : '', obtenerExtra2() > 0 ? `${carasSel} cara(s)` : ''].filter(Boolean).join(', ');
+  const txt = `¡Hola CoralPrint! 👋 Me interesa *${obtenerNombre()}*${extra ? ` (${extra})` : ''} — ${fmt(precioFinal())}`;
+  window.open(`https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(txt)}`, '_blank');
+}
+
+function compartirPagina() {
+  const url = window.location.href;
+  if (navigator.share) {
+    navigator.share({ title: `${obtenerNombre()} — CoralPrint`, text: `Mira ${obtenerNombre()} en CoralPrint`, url }).catch(() => {});
+  } else {
+    const tmp = document.createElement('textarea');
+    tmp.value = url;
+    document.body.appendChild(tmp);
+    tmp.select();
+    try { document.execCommand('copy'); mostrarToast('🔗 Enlace copiado'); } catch (e) {}
+    document.body.removeChild(tmp);
+  }
+}
+
+/* ---------- ESTRELLAS Y RESEÑAS ---------- */
+document.querySelectorAll('#estrellas-picker span').forEach(sp => {
+  sp.addEventListener('click', () => {
+    estrellasSel = parseInt(sp.dataset.v, 10);
+    document.querySelectorAll('#estrellas-picker span').forEach(s => {
+      s.classList.toggle('activa', parseInt(s.dataset.v, 10) <= estrellasSel);
+    });
+  });
+});
+
+function procesarFotoResena(inp) {
+  const file = inp.files && inp.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const maxW = 480;
+      const scale = Math.min(1, maxW / img.width);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      fotoBase64 = canvas.toDataURL('image/jpeg', 0.72);
+      const prev = document.getElementById('res-preview');
+      prev.src = fotoBase64;
+      prev.style.display = 'block';
+      document.getElementById('res-foto-info').textContent = 'Foto lista ✅';
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function actualizarMediaTop() {
+  const arr = Object.values(resenasData || {}).filter(r => r && typeof r === 'object');
+  const elTop = document.getElementById('res-media-top');
+  const elMed = document.getElementById('res-media');
+  if (arr.length === 0) {
+    if (elTop) elTop.textContent = 'Sé el primero en opinar';
+    if (elMed) elMed.textContent = 'Sin valoraciones aún';
+    return;
+  }
+  const avg = (arr.reduce((s, r) => s + (Number(r.estrellas) || 5), 0) / arr.length).toFixed(1);
+  const txt = `★ ${avg} / 5 (${arr.length} opinión${arr.length === 1 ? '' : 'es'})`;
+  if (elTop) elTop.textContent = txt;
+  if (elMed) elMed.textContent = txt;
+}
+
+function renderResenas() {
+  const arr = Object.values(resenasData || {})
+    .filter(r => r && typeof r === 'object')
+    .sort((a, b) => new Date(b.fecha || 0) - new Date(a.fecha || 0));
+  document.getElementById('res-total').textContent = arr.length;
+  actualizarMediaTop();
+
+  const lista = document.getElementById('resena-lista');
+  if (arr.length === 0) {
+    lista.innerHTML = `<p style="color:#64748b;font-size:.9rem;">Aún no hay opiniones para este producto. ¡Deja la primera!</p>`;
+    return;
+  }
+  lista.innerHTML = arr.map(r => {
+    const est = Math.min(5, Math.max(1, parseInt(r.estrellas, 10) || 5));
+    const fechaTxt = r.fecha ? new Date(r.fecha).toLocaleDateString('es-ES') : '';
+    const nomEsc = String(r.autor || 'Cliente').replace(/[<>]/g, '');
+    const msgEsc = String(r.mensaje || '').replace(/[<>]/g, '');
+    return `
+      <div class="resena-card">
+        <div class="resena-top">
+          <span class="resena-autor">${nomEsc}</span>
+          <span class="resena-stars">${'★'.repeat(est)}${'☆'.repeat(5 - est)}</span>
+        </div>
+        <span class="resena-fecha">${fechaTxt}</span>
+        <p class="resena-msg">${msgEsc}</p>
+        ${r.foto ? `<img src="${r.foto}" class="resena-img" alt="Foto de ${nomEsc}">` : ''}
+      </div>`;
+  }).join('');
+}
+
+async function enviarResena() {
+  const autor = (document.getElementById('res-nombre').value || '').trim();
+  const mensaje = (document.getElementById('res-texto').value || '').trim();
+  if (!autor || !mensaje) {
+    mostrarToast('⚠️ Escribe tu nombre y tu comentario', true);
+    return;
+  }
+  const btn = document.getElementById('btn-enviar-resena');
+  btn.disabled = true;
+  btn.textContent = 'Publicando...';
+
+  const resena = {
+    autor,
+    estrellas: estrellasSel,
+    mensaje,
+    foto: fotoBase64 || '',
+    fecha: new Date().toISOString()
+  };
+
+  if (typeof FIREBASE_URL !== 'undefined' && FIREBASE_URL) {
+    try {
+      const res = await fetch(`${FIREBASE_URL}/resenas/${prod.id}.json`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(resena)
+      });
+      if (res.ok) {
+        const d = await res.json();
+        resenasData[d.name] = resena;
+        mostrarToast('✅ ¡Gracias por tu opinión!');
+      } else {
+        mostrarToast('⚠️ Falta añadir la regla "resenas" en Firebase', true);
+      }
+    } catch (e) {
+      mostrarToast('⚠️ Error de conexión al publicar', true);
+    }
+  }
+
+  document.getElementById('res-nombre').value = '';
+  document.getElementById('res-texto').value = '';
+  document.getElementById('res-foto').value = '';
+  document.getElementById('res-preview').style.display = 'none';
+  document.getElementById('res-foto-info').textContent = 'Opcional';
+  fotoBase64 = '';
+  btn.disabled = false;
+  btn.textContent = '📤 Publicar opinión';
+  renderResenas();
+}
+
+cargarTodo();
+</script>
+</body>
+</html>

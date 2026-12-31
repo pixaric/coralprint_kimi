@@ -450,24 +450,7 @@ function activarSlide(cont, i){
 
 /* ---------- LIGHTBOX ---------- */
 function abrirLightbox(id){
-  const p = productos.find(x => x.id === id);
-  if (!p) return;
-  const agotado = obtenerStock(p) <= 0;
-  lbCarousel.dataset.cid = 'lb-' + id;
-  lbCarousel.innerHTML = slidesHTML(p, 'lb');
-  document.getElementById('lbNombre').textContent = p.emoji + ' ' + obtenerNombre(p);
-  const lbDescEl = document.getElementById('lbDesc');
-  if (lbDescEl) lbDescEl.textContent = obtenerDesc(p);
-  document.getElementById('lbPrecio').innerHTML = htmlPrecios(p);
-  const btn = document.getElementById('lbAgregar');
-  btn.disabled = agotado;
-  btn.onclick = agotado ? null : () => agregar(id, btn, 1, 'lb-' + id);
-  btn.classList.remove('agregado');
-  btn.innerHTML = agotado ? 'Sin stock' : '🛒 Agregar al carrito';
-  const btnComp = document.getElementById('lbCompartir');
-  if (btnComp) btnComp.onclick = () => compartirProducto(id);
-  lightbox.classList.add('abierto');
-  document.body.style.overflow = 'hidden';
+  window.location.href = `producto.html?id=${encodeURIComponent(id)}`;
 }
 
 function cerrarLightbox(){ lightbox.classList.remove('abierto'); document.body.style.overflow = ''; }
