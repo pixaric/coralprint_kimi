@@ -234,7 +234,22 @@ async function cargarDatos() {
       if (rP.ok) { const d = await rP.json(); if (d && typeof d === 'object') preciosData = d; }
       if (rC && rC.ok) { const d = await rC.json(); if (d && typeof d === 'object') costesData = d; }
       if (rPed && rPed.ok) { const d = await rPed.json(); if (d && typeof d === 'object') pedidosData = d; }
-      if (rG && rG.ok) { const d = await rG.json(); if (d && typeof d === 'object') gastosData = d; }
+      if (rG && rG.ok) {
+        const d = await rG.json();
+        if (d && typeof d === 'object') {
+          gastosData = d;
+          localStorage.setItem(GASTOS_KEY, JSON.stringify(d));
+        }
+      } else if (rG && (rG.status === 401 || rG.status === 403)) {
+        if (rG.status === 401) {
+          sessionStorage.removeItem('coralprint_id_token');
+          firebaseToken = '';
+          document.getElementById('pin-overlay').style.display = 'flex';
+          mostrarToast('🔒 Sesión caducada, vuelve a iniciar sesión');
+        } else {
+          mostrarToast('⚠️ Añade la regla "gastos" en Firebase para sincronizar entre PC y móvil');
+        }
+      }
       document.getElementById('nota-crm').innerHTML = '🟢 <b>CRM conectado a Firebase:</b> métricas, stock y gastos sincronizados en tiempo real.';
     } catch (e) {
       console.warn('Error cargando Firebase en CRM:', e);
@@ -375,20 +390,25 @@ async function agregarGasto() {
       if (res.ok) {
         const d = await res.json();
         gastosData[d.name] = gasto;
+        mostrarToast('☁️ Gasto guardado en Firebase');
       } else {
         gastosData['local_' + Date.now()] = gasto;
+        mostrarToast(res.status === 403
+          ? '⚠️ Guardado solo en este dispositivo (falta regla "gastos" en Firebase)'
+          : '⚠️ Guardado solo local (error ' + res.status + ' en Firebase)');
       }
     } catch (e) {
       gastosData['local_' + Date.now()] = gasto;
+      mostrarToast('⚠️ Guardado solo local (sin conexión)');
     }
   } else {
     gastosData['local_' + Date.now()] = gasto;
+    mostrarToast('✅ Gasto guardado localmente');
   }
   localStorage.setItem(GASTOS_KEY, JSON.stringify(gastosData));
   document.getElementById('gasto-desc').value = '';
   document.getElementById('gasto-importe').value = '';
   renderTodo();
-  mostrarToast('✅ Gasto añadido');
 }
 
 async function borrarGasto(key) {
