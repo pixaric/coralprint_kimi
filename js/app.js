@@ -1,8 +1,8 @@
 /* ============================================================================
    LÓGICA DE LA TIENDA — CoralPrint
    Maneja: render de productos, filtros, carruseles, lightbox, carrito,
-   descuentos, stock, nombres/descripciones remotos, soporte WhatsApp
-   y botón volver arriba.
+   descuentos, stock, nombres/descripciones remotos, soporte WhatsApp,
+   efectos de sonido y botón volver arriba.
    💶 Moneda: euros (€)
 ============================================================================ */
 
@@ -587,6 +587,7 @@ function agregar(id, btn, cantidad, cid){
     carrito.push({ ...p, key, talla, caras, variante: etiquetaExtra, varImg, cant: q });
   }
   actualizar();
+  sonar('agregar');
   mostrarToast(`✅ ${q} × agregado${etiquetaExtra ? ` (${etiquetaExtra})` : ''} al carrito`);
   if (btn) {
     const original = btn.innerHTML;
@@ -610,13 +611,19 @@ function cambiarCant(key, delta){
     return;
   }
   item.cant += delta;
-  if (item.cant <= 0) carrito = carrito.filter(i => (i.key || `${i.id}`) !== k);
+  if (item.cant <= 0) {
+    carrito = carrito.filter(i => (i.key || `${i.id}`) !== k);
+    sonar('borrar');
+  } else {
+    sonar(delta > 0 ? 'agregar' : 'borrar');
+  }
   actualizar();
 }
 
 function eliminar(key){
   const k = String(key);
   carrito = carrito.filter(i => (i.key || `${i.id}`) !== k);
+  sonar('borrar');
   actualizar();
 }
 
@@ -651,6 +658,52 @@ function actualizar(){
 
 function abrirCarrito(){ overlay.classList.add('abierto'); }
 function cerrarCarrito(){ overlay.classList.remove('abierto'); }
+
+/* ---------- EFECTOS DE SONIDO (WEB AUDIO API) ---------- */
+let audioCtxTienda = null;
+function sonar(tipo){
+  try {
+    if (!audioCtxTienda) audioCtxTienda = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtxTienda.state === 'suspended') audioCtxTienda.resume();
+    const ahora = audioCtxTienda.currentTime;
+    const osc = audioCtxTienda.createOscillator();
+    const gain = audioCtxTienda.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtxTienda.destination);
+
+    if (tipo === 'agregar') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, ahora);
+      osc.frequency.exponentialRampToValueAtTime(780, ahora + 0.08);
+      gain.gain.setValueAtTime(0.14, ahora);
+      gain.gain.exponentialRampToValueAtTime(0.001, ahora + 0.14);
+      osc.start(ahora);
+      osc.stop(ahora + 0.15);
+    } else if (tipo === 'borrar') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(340, ahora);
+      osc.frequency.exponentialRampToValueAtTime(170, ahora + 0.11);
+      gain.gain.setValueAtTime(0.12, ahora);
+      gain.gain.exponentialRampToValueAtTime(0.001, ahora + 0.13);
+      osc.start(ahora);
+      osc.stop(ahora + 0.14);
+    } else if (tipo === 'enviar') {
+      [523.25, 659.25, 783.99].forEach((freq, i) => {
+        const o = audioCtxTienda.createOscillator();
+        const g = audioCtxTienda.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(freq, ahora + i * 0.09);
+        g.gain.setValueAtTime(0.001, ahora + i * 0.09);
+        g.gain.exponentialRampToValueAtTime(0.15, ahora + i * 0.09 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, ahora + i * 0.09 + 0.25);
+        o.connect(g);
+        g.connect(audioCtxTienda.destination);
+        o.start(ahora + i * 0.09);
+        o.stop(ahora + i * 0.09 + 0.26);
+      });
+    }
+  } catch (e) {}
+}
 
 /* ---------- ENVÍO DEL PEDIDO POR WHATSAPP Y REGISTRO CRM ---------- */
 function registrarPedido(nombre, telefono, totalNum){
@@ -750,6 +803,7 @@ function enviarWhatsApp(){
 
   registrarPedido(nombre, telefono, totalNum);
   descontarStockCarrito();
+  sonar('enviar');
   carrito = [];
   actualizar();
   renderProductos();

@@ -115,6 +115,32 @@ function mostrarToast(msg) {
   setTimeout(() => el.classList.remove('mostrar'), 2200);
 }
 
+/* ---------- SONIDO DE NUEVO PEDIDO ---------- */
+let audioCtxPed = null;
+function sonarNuevoPedido() {
+  try {
+    if (!audioCtxPed) audioCtxPed = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtxPed.state === 'suspended') audioCtxPed.resume();
+    const ahora = audioCtxPed.currentTime;
+    [523.25, 659.25, 783.99].forEach((freq, i) => {
+      const osc = audioCtxPed.createOscillator();
+      const gain = audioCtxPed.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, ahora + i * 0.12);
+      gain.gain.setValueAtTime(0.001, ahora + i * 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.18, ahora + i * 0.12 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, ahora + i * 0.12 + 0.35);
+      osc.connect(gain);
+      gain.connect(audioCtxPed.destination);
+      osc.start(ahora + i * 0.12);
+      osc.stop(ahora + i * 0.12 + 0.36);
+    });
+  } catch (e) {}
+}
+
+let primeraCargaPedidos = true;
+let idsPedidosConocidos = new Set();
+
 async function iniciarSesion() {
   const email = document.getElementById('login-email')?.value.trim() || '';
   const password = document.getElementById('login-pass')?.value || '';
@@ -157,18 +183,33 @@ function linkWhatsAppCliente(p) {
 async function cargarDatos() {
   try {
     stockData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
-    const loc = JSON.parse(localStorage.getItem(PEDIDOS_KEY)) || [];
-    if (Array.isArray(loc)) loc.forEach((v, i) => { pedidosData['local_' + i] = v; });
+    const pedLocal = JSON.parse(localStorage.getItem(PEDIDOS_KEY)) || [];
+    if (Array.isArray(pedLocal)) pedLocal.forEach((v, i) => { pedidosData['local_' + i] = v; });
   } catch (e) {}
 
   if (tieneFirebase() && firebaseToken) {
+    const authParam = `?auth=${encodeURIComponent(firebaseToken)}`;
     try {
-      const authParam = `?auth=${encodeURIComponent(firebaseToken)}`;
       const [rP, rS] = await Promise.all([
         fetch(`${FIREBASE_URL}/pedidos.json${authParam}`),
         fetch(`${FIREBASE_URL}/stock.json`)
       ]);
-      if (rP.ok) { const d = await rP.json(); if (d && typeof d === 'object') pedidosData = d; }
+      if (rP.ok) {
+        const d = await rP.json();
+        if (d && typeof d === 'object') {
+          const nuevosIds = Object.keys(d);
+          if (!primeraCargaPedidos) {
+            const hayNuevo = nuevosIds.some(id => !idsPedidosConocidos.has(id));
+            if (hayNuevo) {
+              sonarNuevoPedido();
+              mostrarToast('🔔 ¡Nuevo pedido recibido!');
+            }
+          }
+          idsPedidosConocidos = new Set(nuevosIds);
+          primeraCargaPedidos = false;
+          pedidosData = d;
+        }
+      }
       if (rS.ok) { const d = await rS.json(); if (d && typeof d === 'object') stockData = d; }
     } catch (e) {}
   }
@@ -379,6 +420,10 @@ async function ajustarItem(key, idx, delta) {
 }
 
 cargarDatos();
+// Auto-actualización cada 20 segundos si la pestaña está abierta
+setInterval(() => {
+  if (firebaseToken && tieneFirebase()) cargarDatos();
+}, 20000);
 </script>
 </body>
 </html>
