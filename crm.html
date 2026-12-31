@@ -245,7 +245,9 @@ async function cargarDatos() {
           sessionStorage.removeItem('coralprint_id_token');
           firebaseToken = '';
           document.getElementById('pin-overlay').style.display = 'flex';
-          mostrarToast('🔒 Sesión caducada, vuelve a iniciar sesión');
+          const err = document.getElementById('pin-error');
+          if (err) err.textContent = 'Sesión caducada. Inicia sesión de nuevo.';
+          return;
         } else {
           mostrarToast('⚠️ Añade la regla "gastos" en Firebase para sincronizar entre PC y móvil');
         }
@@ -425,7 +427,9 @@ async function borrarGasto(key) {
   mostrarToast('🗑️ Gasto eliminado');
 }
 
-cargarDatos();
+if (firebaseToken) {
+  cargarDatos();
+}
 </script>
 </body>
 </html>
