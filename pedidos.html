@@ -8,18 +8,19 @@
 <link rel="stylesheet" href="css/admin.css">
 <style>
   .ped-table-wrap{background:#fff;border-radius:20px;box-shadow:0 8px 24px rgba(11,61,145,.08);overflow-x:auto;}
-  .ped-row{display:grid;grid-template-columns:110px 150px 1.6fr 85px 120px 230px;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #edf2fc;font-size:.84rem;}
+  .ped-row{display:grid;grid-template-columns:110px 150px minmax(180px,1fr) 76px 112px 350px;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #edf2fc;font-size:.84rem;min-width:980px;}
   .ped-row:hover{background:#fafcff;}
   .ped-row.head{background:#f0f5ff;color:var(--azul);font-weight:800;font-size:.75rem;text-transform:uppercase;letter-spacing:.4px;}
-  .ped-row.anulado{opacity:.6;background:#f8f9fa;}
+  .ped-row.anulado{opacity:.7;background:#f8f9fa;}
   .ped-row.completado{background:#f4fcf9;}
-  .ped-badge{display:inline-block;font-size:.72rem;font-weight:800;padding:3px 9px;border-radius:50px;}
+  .ped-check{width:16px;height:16px;cursor:pointer;accent-color:#c0392b;vertical-align:middle;margin-right:6px;}
+  .ped-badge{display:inline-block;font-size:.72rem;font-weight:800;padding:3px 9px;border-radius:50px;white-space:nowrap;}
   .ped-badge.pendiente{background:#fff5e6;color:#d97706;border:1px solid #fde68a;}
   .ped-badge.confirmado{background:#eef4ff;color:#1d4ed8;border:1px solid #bfdbfe;}
   .ped-badge.completado{background:#eefbf6;color:#00a378;border:1px solid #b8f0dc;}
   .ped-badge.anulado{background:#ffe8e8;color:#c0392b;border:1px solid #f5c2c2;}
-  .ped-btns{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;}
-  .ped-btns button,.ped-btns a{border:none;cursor:pointer;padding:5px 8px;border-radius:8px;font-size:.74rem;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:3px;transition:.15s;}
+  .ped-btns{display:flex;gap:5px;flex-wrap:nowrap;justify-content:flex-end;white-space:nowrap;}
+  .ped-btns button,.ped-btns a{border:none;cursor:pointer;padding:5px 8px;border-radius:8px;font-size:.74rem;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:3px;transition:.15s;white-space:nowrap;}
   .ped-btns button:hover,.ped-btns a:hover{filter:brightness(.95);transform:translateY(-1px);}
   .b-wa{background:#25d366;color:#fff;}
   .b-conf{background:#dbeafe;color:#1d4ed8;}
@@ -30,8 +31,8 @@
   .ped-grupo-sep{background:#f0f6ff;color:var(--azul);font-size:.74rem;font-weight:800;padding:6px 16px;border-bottom:1px solid #dfe8fa;}
   @media(max-width:960px){
     .ped-row.head{display:none;}
-    .ped-row{grid-template-columns:1fr;gap:6px;padding:12px 14px;}
-    .ped-btns{justify-content:flex-start;}
+    .ped-row{grid-template-columns:1fr;gap:6px;padding:12px 14px;min-width:0;}
+    .ped-btns{justify-content:flex-start;flex-wrap:wrap;}
   }
 </style>
 </head>
@@ -67,11 +68,12 @@
     <button type="button" class="filtro-btn" data-est="completado" onclick="filtrarEstado('completado', this)">✅ Completados (<span id="c-comp">0</span>)</button>
     <button type="button" class="filtro-btn" data-est="anulado" onclick="filtrarEstado('anulado', this)">❌ Anulados (<span id="c-anul">0</span>)</button>
     <button type="button" class="filtro-btn" data-est="todos" onclick="filtrarEstado('todos', this)">✨ Todos</button>
+    <button type="button" class="btn btn-danger" id="btn-borrar-anulados" style="display:none;margin-left:auto;" onclick="abrirConfirmBorrarAnulados()">🗑️ Borrar seleccionados (<span id="c-sel-anul">0</span>)</button>
   </nav>
 
   <div class="ped-table-wrap">
     <div class="ped-row head">
-      <span>Fecha</span>
+      <span><input type="checkbox" class="ped-check" id="check-todos-anul" style="display:none;" title="Seleccionar todos los anulados" onchange="toggleSeleccionarTodosAnulados(this.checked)">Fecha</span>
       <span>Cliente / Teléfono</span>
       <span>Artículos</span>
       <span>Total</span>
@@ -82,14 +84,34 @@
   </div>
 </div>
 
-<!-- MODAL EDITAR CANTIDADES DEL PEDIDO -->
+<!-- MODAL AJUSTAR CANTIDADES -->
 <div class="modal-overlay" id="modal-cant" onclick="if(event.target===this)cerrarModalCant()">
-  <div class="modal-card" style="max-width:480px;">
+  <div class="modal-card" style="max-width:460px;">
     <div class="modal-head">
       <h2 id="mc-titulo">✏️ Ajustar cantidades</h2>
       <button type="button" class="modal-close" onclick="cerrarModalCant()">✕</button>
     </div>
     <div class="modal-body" id="mc-body"></div>
+  </div>
+</div>
+
+<!-- MODAL CONFIRMAR BORRAR ANULADOS -->
+<div class="modal-overlay" id="modal-confirm-anulados" onclick="if(event.target===this)cerrarConfirmBorrarAnulados()">
+  <div class="modal-card" style="max-width:400px;text-align:center;">
+    <div class="modal-head">
+      <h2>⚠️ Confirmar eliminación</h2>
+      <button type="button" class="modal-close" onclick="cerrarConfirmBorrarAnulados()">✕</button>
+    </div>
+    <div class="modal-body" style="padding:18px 20px;">
+      <p style="font-size:.9rem;color:#334155;margin-bottom:12px;">¿Seguro que quieres borrar definitivamente los <b id="cnt-confirm-anulados">0</b> pedido(s) seleccionado(s)? Confirma con tus credenciales de administrador:</p>
+      <input type="email" class="pin-input" id="confirm-email" placeholder="Correo de administrador" autocomplete="username">
+      <input type="password" class="pin-input" id="confirm-pass" placeholder="Contraseña de administrador" autocomplete="current-password" onkeydown="if(event.key==='Enter')borrarAnuladosConfirmado()">
+      <div class="pin-error" id="confirm-error"></div>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:6px;">
+        <button type="button" class="btn btn-volver" style="background:#eef3fd;color:var(--azul);" onclick="cerrarConfirmBorrarAnulados()">Cancelar</button>
+        <button type="button" class="btn btn-danger" id="btn-confirm-del" style="background:#c0392b;color:#fff;padding:10px 18px;font-size:.88rem;" onclick="borrarAnuladosConfirmado()">🗑️ Confirmar y borrar</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -104,6 +126,7 @@ let stockData = {};
 let filtro = 'activos';
 let firebaseToken = sessionStorage.getItem('coralprint_id_token') || '';
 let editKey = null;
+let seleccionadosAnulados = new Set();
 
 function tieneFirebase() { return typeof FIREBASE_URL !== 'undefined' && FIREBASE_URL.trim() !== ''; }
 function fmt(n) { return '€' + Number(n || 0).toFixed(2); }
@@ -218,9 +241,40 @@ async function cargarDatos() {
 
 function filtrarEstado(est, btn) {
   filtro = est;
+  if (est !== 'anulado') seleccionadosAnulados.clear();
   document.querySelectorAll('.filtro-btn').forEach(b => b.classList.remove('activo'));
   if (btn) btn.classList.add('activo');
   renderPedidos();
+}
+
+function toggleSeleccionAnulado(key, checked) {
+  if (checked) seleccionadosAnulados.add(key);
+  else seleccionadosAnulados.delete(key);
+  actualizarBotonBorrarAnulados();
+}
+
+function toggleSeleccionarTodosAnulados(checked) {
+  const keysAnul = Object.entries(pedidosData)
+    .filter(([, v]) => v && typeof v === 'object' && normalizarEstado(v) === 'anulado')
+    .map(([k]) => k);
+  if (checked) keysAnul.forEach(k => seleccionadosAnulados.add(k));
+  else seleccionadosAnulados.clear();
+  renderPedidos();
+}
+
+function actualizarBotonBorrarAnulados() {
+  const btn = document.getElementById('btn-borrar-anulados');
+  const cnt = document.getElementById('c-sel-anul');
+  if (cnt) cnt.textContent = seleccionadosAnulados.size;
+  if (btn) {
+    btn.style.display = (filtro === 'anulado' && seleccionadosAnulados.size > 0) ? 'inline-flex' : 'none';
+  }
+  const chkTodos = document.getElementById('check-todos-anul');
+  if (chkTodos) {
+    const totalAnul = Object.values(pedidosData).filter(v => v && typeof v === 'object' && normalizarEstado(v) === 'anulado').length;
+    chkTodos.style.display = (filtro === 'anulado' && totalAnul > 0) ? 'inline-block' : 'none';
+    chkTodos.checked = totalAnul > 0 && seleccionadosAnulados.size === totalAnul;
+  }
 }
 
 function renderPedidos() {
@@ -238,6 +292,14 @@ function renderPedidos() {
   document.getElementById('c-conf').textContent = cConf;
   document.getElementById('c-comp').textContent = cComp;
   document.getElementById('c-anul').textContent = cAnul;
+
+  // Limpiar selecciones que ya no existan o ya no estén anuladas
+  for (const k of Array.from(seleccionadosAnulados)) {
+    if (!pedidosData[k] || normalizarEstado(pedidosData[k]) !== 'anulado') {
+      seleccionadosAnulados.delete(k);
+    }
+  }
+  actualizarBotonBorrarAnulados();
 
   const filtrados = entradas.filter(p => {
     if (filtro === 'activos') return p._est === 'pendiente' || p._est === 'confirmado';
@@ -283,10 +345,13 @@ function renderPedidos() {
       : `${p.unidades || 0} artículo(s)`;
     const waUrl = linkWhatsAppCliente(p);
     const estLabel = { pendiente: '⏳ Pendiente', confirmado: '🔵 Confirmado', completado: '✅ Completado', anulado: '❌ Anulado' }[p._est] || p._est;
+    const checkboxAnul = (filtro === 'anulado' && p._est === 'anulado')
+      ? `<input type="checkbox" class="ped-check" ${seleccionadosAnulados.has(p.key) ? 'checked' : ''} onchange="toggleSeleccionAnulado('${p.key}', this.checked)">`
+      : '';
 
     html += `
       <div class="ped-row ${p._est}">
-        <span><b>${fechaTxt}</b></span>
+        <span>${checkboxAnul}<b>${fechaTxt}</b></span>
         <span><b>${p.cliente || 'Cliente'}</b><span class="ped-sub">📱 ${p.telefono || 'Sin tel.'}</span></span>
         <span title="${itemsTxt}">${itemsTxt}</span>
         <span><b>${fmt(p.total)}</b></span>
@@ -417,6 +482,108 @@ async function ajustarItem(key, idx, delta) {
   renderModalCant();
   renderPedidos();
   mostrarToast(cambio < 0 ? '✅ Cantidad anulada y stock devuelto' : '✅ Cantidad sumada y stock descontado');
+}
+
+function abrirConfirmBorrarAnulados() {
+  if (seleccionadosAnulados.size === 0) return;
+  document.getElementById('cnt-confirm-anulados').textContent = seleccionadosAnulados.size;
+  const errEl = document.getElementById('confirm-error');
+  if (errEl) errEl.textContent = '';
+  const emailLogin = document.getElementById('login-email')?.value.trim() || '';
+  const emailConf = document.getElementById('confirm-email');
+  const passConf = document.getElementById('confirm-pass');
+  if (emailConf) emailConf.value = emailLogin;
+  if (passConf) passConf.value = '';
+  document.getElementById('modal-confirm-anulados').classList.add('abierto');
+}
+
+function cerrarConfirmBorrarAnulados() {
+  document.getElementById('modal-confirm-anulados').classList.remove('abierto');
+}
+
+async function borrarAnuladosConfirmado() {
+  const keysABorrar = Array.from(seleccionadosAnulados).filter(k => pedidosData[k] && normalizarEstado(pedidosData[k]) === 'anulado');
+  if (keysABorrar.length === 0) {
+    cerrarConfirmBorrarAnulados();
+    return;
+  }
+
+  const email = (document.getElementById('confirm-email')?.value || '').trim();
+  const password = document.getElementById('confirm-pass')?.value || '';
+  const errEl = document.getElementById('confirm-error');
+  const btn = document.getElementById('btn-confirm-del');
+
+  if (!email || !password) {
+    if (errEl) errEl.textContent = 'Introduce tu correo y contraseña';
+    return;
+  }
+
+  if (btn) { btn.disabled = true; btn.textContent = 'Verificando...'; }
+  if (errEl) errEl.textContent = '';
+
+  try {
+    const resAuth = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(FIREBASE_API_KEY)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, returnSecureToken: true })
+    });
+    const dataAuth = await resAuth.json();
+    if (!resAuth.ok || !dataAuth.idToken) {
+      if (errEl) errEl.textContent = 'Credenciales de administrador incorrectas';
+      return;
+    }
+    firebaseToken = dataAuth.idToken;
+    sessionStorage.setItem('coralprint_id_token', firebaseToken);
+  } catch (e) {
+    if (errEl) errEl.textContent = 'Error de conexión al verificar';
+    return;
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '🗑️ Confirmar y borrar'; }
+  }
+
+  cerrarConfirmBorrarAnulados();
+
+  // Guardar referencias locales antes de borrar para filtrar localStorage
+  const fechasLocales = new Set(
+    keysABorrar
+      .filter(k => k.startsWith('local_') && pedidosData[k]?.fecha)
+      .map(k => pedidosData[k].fecha)
+  );
+
+  keysABorrar.forEach(k => {
+    delete pedidosData[k];
+    seleccionadosAnulados.delete(k);
+  });
+
+  // Actualizar localStorage solo quitando los seleccionados
+  if (fechasLocales.size > 0) {
+    try {
+      const locales = JSON.parse(localStorage.getItem(PEDIDOS_KEY)) || [];
+      if (Array.isArray(locales)) {
+        const filtrados = locales.filter(v => !v || !fechasLocales.has(v.fecha));
+        localStorage.setItem(PEDIDOS_KEY, JSON.stringify(filtrados));
+      }
+    } catch (e) {}
+  }
+
+  // Borrar solo los seleccionados de Firebase
+  if (tieneFirebase() && firebaseToken) {
+    const remotos = keysABorrar.filter(k => !k.startsWith('local_'));
+    if (remotos.length > 0) {
+      const patch = {};
+      remotos.forEach(k => { patch[k] = null; });
+      try {
+        await fetch(`${FIREBASE_URL}/pedidos.json?auth=${encodeURIComponent(firebaseToken)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(patch)
+        });
+      } catch (e) {}
+    }
+  }
+
+  renderPedidos();
+  mostrarToast(`🗑️ ${keysABorrar.length} pedido(s) seleccionado(s) eliminado(s)`);
 }
 
 cargarDatos();

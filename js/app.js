@@ -859,6 +859,17 @@ actualizar();
 cargarRedes();
 cargarStockFirebase();
 
+// Auto-actualización del catálogo cada 30 segundos sin refrescar el navegador
+setInterval(() => {
+  if (document.hidden) return;
+  const hayModalAbierto = (lightbox && lightbox.classList.contains('abierto')) ||
+                          (overlay && overlay.classList.contains('abierto')) ||
+                          document.getElementById('overlayFiltros')?.classList.contains('abierto');
+  if (!hayModalAbierto) {
+    cargarStockFirebase();
+  }
+}, 30000);
+
 // Si abren un enlace compartido (?prod=ID), abre el producto directamente
 try {
   const prodParam = parseInt(new URLSearchParams(window.location.search).get('prod'), 10);
