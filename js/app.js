@@ -15,6 +15,7 @@ const toastEl = document.getElementById('toast');
 const lightbox = document.getElementById('lightbox');
 const lbCarousel = document.getElementById('lbCarousel');
 const nombreInput = document.getElementById('nombreCliente');
+const telefonoInput = document.getElementById('telefonoCliente');
 const btnTop = document.getElementById('btn-top');
 
 let carrito = [];
@@ -622,7 +623,7 @@ function abrirCarrito(){ overlay.classList.add('abierto'); }
 function cerrarCarrito(){ overlay.classList.remove('abierto'); }
 
 /* ---------- ENVÍO DEL PEDIDO POR WHATSAPP Y REGISTRO CRM ---------- */
-function registrarPedido(nombre, totalNum){
+function registrarPedido(nombre, telefono, totalNum){
   const itemsPedido = carrito.map(i => ({
     id: i.id,
     nombre: obtenerNombre(i) + (i.variante ? ` (${i.variante})` : ''),
@@ -632,6 +633,8 @@ function registrarPedido(nombre, totalNum){
   const pedido = {
     fecha: new Date().toISOString(),
     cliente: nombre,
+    telefono: telefono,
+    estado: 'pendiente',
     total: +totalNum.toFixed(2),
     unidades: itemsPedido.reduce((s, i) => s + i.cant, 0),
     items: itemsPedido
@@ -662,7 +665,19 @@ function enviarWhatsApp(){
     setTimeout(() => nombreInput.classList.remove('error'), 600);
     return;
   }
+  const telefono = telefonoInput ? telefonoInput.value.trim() : '';
+  const telLimpio = telefono.replace(/\D/g, '');
+  if (telLimpio.length < 7) {
+    if (telefonoInput) {
+      telefonoInput.classList.add('error');
+      telefonoInput.focus();
+      setTimeout(() => telefonoInput.classList.remove('error'), 600);
+    }
+    mostrarToast('📱 Escribe un teléfono válido para contactarte', true);
+    return;
+  }
   nombreInput.classList.remove('error');
+  if (telefonoInput) telefonoInput.classList.remove('error');
   const lineas = carrito.map(i => {
     const pf = precioFinal(i);
     const dto = obtenerDescuento(i);
@@ -671,10 +686,10 @@ function enviarWhatsApp(){
     return `• ${i.cant} × ${obtenerNombre(i)}${varTxt}${dtoTxt} — ${fmt(pf * i.cant)}`;
   });
   const totalNum = carrito.reduce((s, i) => s + precioFinal(i) * i.cant, 0);
-  const mensaje = `¡Hola CoralPrint! 👋\nSoy *${nombre}* y quiero hacer este pedido:\n\n${lineas.join('\n')}\n\n💰 Total: ${fmt(totalNum)}\n\n¿Me confirman disponibilidad? ¡Gracias!`;
+  const mensaje = `¡Hola CoralPrint! 👋\nSoy *${nombre}* (${telefono}) y quiero hacer este pedido:\n\n${lineas.join('\n')}\n\n💰 Total: ${fmt(totalNum)}\n\n¿Me confirman disponibilidad? ¡Gracias!`;
   window.open(`https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(mensaje)}`, '_blank');
 
-  registrarPedido(nombre, totalNum);
+  registrarPedido(nombre, telefono, totalNum);
   descontarStockCarrito();
   carrito = [];
   actualizar();
@@ -685,6 +700,9 @@ function enviarWhatsApp(){
 
 if (nombreInput) {
   nombreInput.addEventListener('keydown', e => { if (e.key === 'Enter') enviarWhatsApp(); });
+}
+if (telefonoInput) {
+  telefonoInput.addEventListener('keydown', e => { if (e.key === 'Enter') enviarWhatsApp(); });
 }
 
 /* ---------- WHATSAPP DE SOPORTE / CONSULTA ---------- */

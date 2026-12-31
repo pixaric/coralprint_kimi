@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Historial de Pedidos — CoralPrint</title>
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="stylesheet" href="css/admin.css">
+<style>
+  .ped-table-wrap{background:#fff;border-radius:20px;box-shadow:0 8px 24px rgba(11,61,145,.08);overflow-x:auto;}
+  .ped-row{display:grid;grid-template-columns:110px 150px 1.6fr 85px 120px 230px;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #edf2fc;font-size:.84rem;}
+  .ped-row:hover{background:#fafcff;}
+  .ped-row.head{background:#f0f5ff;color:var(--azul);font-weight:800;font-size:.75rem;text-transform:uppercase;letter-spacing:.4px;}
+  .ped-row.anulado{opacity:.6;background:#f8f9fa;}
+  .ped-row.completado{background:#f4fcf9;}
+  .ped-badge{display:inline-block;font-size:.72rem;font-weight:800;padding:3px 9px;border-radius:50px;}
+  .ped-badge.pendiente{background:#fff5e6;color:#d97706;border:1px solid #fde68a;}
+  .ped-badge.confirmado{background:#eef4ff;color:#1d4ed8;border:1px solid #bfdbfe;}
+  .ped-badge.completado{background:#eefbf6;color:#00a378;border:1px solid #b8f0dc;}
+  .ped-badge.anulado{background:#ffe8e8;color:#c0392b;border:1px solid #f5c2c2;}
+  .ped-btns{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;}
+  .ped-btns button,.ped-btns a{border:none;cursor:pointer;padding:5px 8px;border-radius:8px;font-size:.74rem;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:3px;transition:.15s;}
+  .ped-btns button:hover,.ped-btns a:hover{filter:brightness(.95);transform:translateY(-1px);}
+  .b-wa{background:#25d366;color:#fff;}
+  .b-conf{background:#dbeafe;color:#1d4ed8;}
+  .b-comp{background:#d1fae5;color:#047857;}
+  .b-anul{background:#ffe8e8;color:#c0392b;}
+  .b-det{background:#eef3fd;color:var(--azul);}
+  .ped-sub{font-size:.74rem;color:#64748b;display:block;}
+  .ped-grupo-sep{background:#f0f6ff;color:var(--azul);font-size:.74rem;font-weight:800;padding:6px 16px;border-bottom:1px solid #dfe8fa;}
+  @media(max-width:960px){
+    .ped-row.head{display:none;}
+    .ped-row{grid-template-columns:1fr;gap:6px;padding:12px 14px;}
+    .ped-btns{justify-content:flex-start;}
+  }
+</style>
+</head>
+<body>
+
+<div class="pin-overlay" id="pin-overlay">
+  <div class="pin-card">
+    <h2>🔒 Acceso Pedidos</h2>
+    <p>Inicia sesión con tu cuenta de Firebase para gestionar los pedidos</p>
+    <input type="email" class="pin-input" id="login-email" placeholder="Tu correo electrónico" autocomplete="username">
+    <input type="password" class="pin-input" id="login-pass" placeholder="Tu contraseña" autocomplete="current-password" onkeydown="if(event.key==='Enter')iniciarSesion()">
+    <div class="pin-error" id="pin-error"></div>
+    <button type="button" class="btn btn-volver" id="btn-login" style="width:100%;justify-content:center;" onclick="iniciarSesion()">Entrar a Pedidos</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>📋 Historial de Pedidos — CoralPrint</h1>
+      <p style="font-size:.82rem;color:#5a6b8c;">Control de estados, WhatsApp directo al cliente y ajuste de cantidades</p>
+    </div>
+    <div class="acciones">
+      <a href="admin.html" class="btn btn-pedidos">⚙️ Panel Stock</a>
+      <a href="crm.html" class="btn btn-crm">📊 CRM y Gastos</a>
+      <a href="index.html" class="btn btn-volver">🏪 Ver tienda</a>
+    </div>
+  </header>
+
+  <nav class="filtros">
+    <button type="button" class="filtro-btn activo" data-est="activos" onclick="filtrarEstado('activos', this)">⏳ Sin completar (<span id="c-activos">0</span>)</button>
+    <button type="button" class="filtro-btn" data-est="confirmado" onclick="filtrarEstado('confirmado', this)">🔵 Confirmados (<span id="c-conf">0</span>)</button>
+    <button type="button" class="filtro-btn" data-est="completado" onclick="filtrarEstado('completado', this)">✅ Completados (<span id="c-comp">0</span>)</button>
+    <button type="button" class="filtro-btn" data-est="anulado" onclick="filtrarEstado('anulado', this)">❌ Anulados (<span id="c-anul">0</span>)</button>
+    <button type="button" class="filtro-btn" data-est="todos" onclick="filtrarEstado('todos', this)">✨ Todos</button>
+  </nav>
+
+  <div class="ped-table-wrap">
+    <div class="ped-row head">
+      <span>Fecha</span>
+      <span>Cliente / Teléfono</span>
+      <span>Artículos</span>
+      <span>Total</span>
+      <span>Estado</span>
+      <span style="text-align:right;">Acciones</span>
+    </div>
+    <div id="lista-pedidos"></div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR CANTIDADES DEL PEDIDO -->
+<div class="modal-overlay" id="modal-cant" onclick="if(event.target===this)cerrarModalCant()">
+  <div class="modal-card" style="max-width:480px;">
+    <div class="modal-head">
+      <h2 id="mc-titulo">✏️ Ajustar cantidades</h2>
+      <button type="button" class="modal-close" onclick="cerrarModalCant()">✕</button>
+    </div>
+    <div class="modal-body" id="mc-body"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="js/productos.js"></script>
+<script>
+const STORAGE_KEY = 'coralprint_stock';
+const PEDIDOS_KEY = 'coralprint_pedidos';
+let pedidosData = {};
+let stockData = {};
+let filtro = 'activos';
+let firebaseToken = sessionStorage.getItem('coralprint_id_token') || '';
+let editKey = null;
+
+function tieneFirebase() { return typeof FIREBASE_URL !== 'undefined' && FIREBASE_URL.trim() !== ''; }
+function fmt(n) { return '€' + Number(n || 0).toFixed(2); }
+function mostrarToast(msg) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('mostrar');
+  setTimeout(() => el.classList.remove('mostrar'), 2200);
+}
+
+async function iniciarSesion() {
+  const email = document.getElementById('login-email')?.value.trim() || '';
+  const password = document.getElementById('login-pass')?.value || '';
+  const err = document.getElementById('pin-error');
+  const btn = document.getElementById('btn-login');
+  if (!email || !password) { if (err) err.textContent = 'Escribe tu correo y contraseña'; return; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Verificando...'; }
+  try {
+    const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(FIREBASE_API_KEY)}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, returnSecureToken: true })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.idToken) { if (err) err.textContent = 'Correo o contraseña incorrectos'; }
+    else {
+      firebaseToken = data.idToken;
+      sessionStorage.setItem('coralprint_id_token', firebaseToken);
+      document.getElementById('pin-overlay').style.display = 'none';
+      cargarDatos();
+    }
+  } catch (e) { if (err) err.textContent = 'Error de conexión con Firebase'; }
+  finally { if (btn) { btn.disabled = false; btn.textContent = 'Entrar a Pedidos'; } }
+}
+
+if (firebaseToken) document.getElementById('pin-overlay').style.display = 'none';
+
+function normalizarEstado(p) {
+  if (p.estado) return p.estado;
+  return p.cancelado ? 'anulado' : 'pendiente';
+}
+
+function linkWhatsAppCliente(p) {
+  const raw = (p.telefono || '').replace(/\D/g, '');
+  if (!raw) return '';
+  const num = raw.length === 9 ? '34' + raw : raw;
+  const txt = encodeURIComponent(`¡Hola ${p.cliente || ''}! 👋 Te escribimos de CoralPrint sobre tu pedido.`);
+  return `https://wa.me/${num}?text=${txt}`;
+}
+
+async function cargarDatos() {
+  try {
+    stockData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    const loc = JSON.parse(localStorage.getItem(PEDIDOS_KEY)) || [];
+    if (Array.isArray(loc)) loc.forEach((v, i) => { pedidosData['local_' + i] = v; });
+  } catch (e) {}
+
+  if (tieneFirebase() && firebaseToken) {
+    try {
+      const authParam = `?auth=${encodeURIComponent(firebaseToken)}`;
+      const [rP, rS] = await Promise.all([
+        fetch(`${FIREBASE_URL}/pedidos.json${authParam}`),
+        fetch(`${FIREBASE_URL}/stock.json`)
+      ]);
+      if (rP.ok) { const d = await rP.json(); if (d && typeof d === 'object') pedidosData = d; }
+      if (rS.ok) { const d = await rS.json(); if (d && typeof d === 'object') stockData = d; }
+    } catch (e) {}
+  }
+  renderPedidos();
+}
+
+function filtrarEstado(est, btn) {
+  filtro = est;
+  document.querySelectorAll('.filtro-btn').forEach(b => b.classList.remove('activo'));
+  if (btn) btn.classList.add('activo');
+  renderPedidos();
+}
+
+function renderPedidos() {
+  const cont = document.getElementById('lista-pedidos');
+  const entradas = Object.entries(pedidosData)
+    .filter(([, v]) => v && typeof v === 'object')
+    .map(([key, v]) => ({ key, ...v, _est: normalizarEstado(v) }));
+
+  // Contadores
+  const cAct = entradas.filter(p => p._est === 'pendiente' || p._est === 'confirmado').length;
+  const cConf = entradas.filter(p => p._est === 'confirmado').length;
+  const cComp = entradas.filter(p => p._est === 'completado').length;
+  const cAnul = entradas.filter(p => p._est === 'anulado').length;
+  document.getElementById('c-activos').textContent = cAct;
+  document.getElementById('c-conf').textContent = cConf;
+  document.getElementById('c-comp').textContent = cComp;
+  document.getElementById('c-anul').textContent = cAnul;
+
+  const filtrados = entradas.filter(p => {
+    if (filtro === 'activos') return p._est === 'pendiente' || p._est === 'confirmado';
+    if (filtro === 'todos') return true;
+    return p._est === filtro;
+  });
+
+  // Agrupar pedidos consecutivos del mismo cliente en el mismo día (ordenando días más recientes primero)
+  filtrados.sort((a, b) => {
+    const dA = (a.fecha || '').slice(0, 10);
+    const dB = (b.fecha || '').slice(0, 10);
+    if (dA !== dB) return dB.localeCompare(dA);
+    const cA = (a.cliente || '').toLowerCase();
+    const cB = (b.cliente || '').toLowerCase();
+    if (cA !== cB) return cA.localeCompare(cB);
+    return new Date(b.fecha || 0) - new Date(a.fecha || 0);
+  });
+
+  if (filtrados.length === 0) {
+    cont.innerHTML = `<p style="text-align:center;color:#5a6b8c;padding:28px;">No hay pedidos en esta vista.</p>`;
+    return;
+  }
+
+  let html = '';
+  let ultimoDiaCliente = '';
+  const conteoGrupo = {};
+  filtrados.forEach(p => {
+    const g = `${(p.fecha || '').slice(0, 10)}|${(p.cliente || '').toLowerCase()}`;
+    conteoGrupo[g] = (conteoGrupo[g] || 0) + 1;
+  });
+
+  filtrados.forEach(p => {
+    const dia = (p.fecha || '').slice(0, 10);
+    const g = `${dia}|${(p.cliente || '').toLowerCase()}`;
+    if (conteoGrupo[g] > 1 && g !== ultimoDiaCliente) {
+      html += `<div class="ped-grupo-sep">📦 ${conteoGrupo[g]} pedidos consecutivos de ${p.cliente || 'Cliente'} el ${dia}</div>`;
+    }
+    ultimoDiaCliente = g;
+
+    const fechaTxt = p.fecha ? new Date(p.fecha).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : 'Sin fecha';
+    const itemsTxt = Array.isArray(p.items)
+      ? p.items.map(it => `${it.cant}× ${it.nombre}`).join(', ')
+      : `${p.unidades || 0} artículo(s)`;
+    const waUrl = linkWhatsAppCliente(p);
+    const estLabel = { pendiente: '⏳ Pendiente', confirmado: '🔵 Confirmado', completado: '✅ Completado', anulado: '❌ Anulado' }[p._est] || p._est;
+
+    html += `
+      <div class="ped-row ${p._est}">
+        <span><b>${fechaTxt}</b></span>
+        <span><b>${p.cliente || 'Cliente'}</b><span class="ped-sub">📱 ${p.telefono || 'Sin tel.'}</span></span>
+        <span title="${itemsTxt}">${itemsTxt}</span>
+        <span><b>${fmt(p.total)}</b></span>
+        <span><span class="ped-badge ${p._est}">${estLabel}</span></span>
+        <div class="ped-btns">
+          ${waUrl ? `<a class="b-wa" href="${waUrl}" target="_blank" rel="noopener" title="Abrir WhatsApp del cliente">💬 WA</a>` : ''}
+          ${p._est !== 'anulado' ? `<button type="button" class="b-det" title="Ajustar cantidades" onclick="abrirModalCant('${p.key}')">✏️ Cant.</button>` : ''}
+          ${p._est !== 'confirmado' && p._est !== 'anulado' ? `<button type="button" class="b-conf" onclick="cambiarEstado('${p.key}', 'confirmado')">Confirmar</button>` : ''}
+          ${p._est !== 'completado' && p._est !== 'anulado' ? `<button type="button" class="b-comp" onclick="cambiarEstado('${p.key}', 'completado')">Completar</button>` : ''}
+          ${p._est !== 'anulado' ? `<button type="button" class="b-anul" onclick="cambiarEstado('${p.key}', 'anulado')">Anular</button>` : `<button type="button" class="b-conf" onclick="cambiarEstado('${p.key}', 'pendiente')">Restaurar</button>`}
+        </div>
+      </div>`;
+  });
+  cont.innerHTML = html;
+}
+
+async function cambiarEstado(key, nuevoEstado) {
+  const p = pedidosData[key];
+  if (!p) return;
+  const antes = normalizarEstado(p);
+  const eraAnulado = antes === 'anulado';
+  const seraAnulado = nuevoEstado === 'anulado';
+
+  p.estado = nuevoEstado;
+  p.cancelado = seraAnulado;
+
+  if (tieneFirebase() && firebaseToken && !key.startsWith('local_')) {
+    try {
+      await fetch(`${FIREBASE_URL}/pedidos/${encodeURIComponent(key)}.json?auth=${encodeURIComponent(firebaseToken)}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ estado: nuevoEstado, cancelado: seraAnulado })
+      });
+    } catch (e) {}
+  }
+
+  // Devolver o descontar stock si pasa hacia/desde anulado
+  if (eraAnulado !== seraAnulado && Array.isArray(p.items)) {
+    const cambios = {};
+    p.items.forEach(it => {
+      const base = typeof stockData[it.id] === 'number' ? stockData[it.id] : 0;
+      const nuevo = Math.max(0, base + (seraAnulado ? Number(it.cant || 0) : -Number(it.cant || 0)));
+      stockData[it.id] = nuevo;
+      cambios[it.id] = nuevo;
+    });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(stockData));
+    if (tieneFirebase() && firebaseToken && Object.keys(cambios).length) {
+      try {
+        await fetch(`${FIREBASE_URL}/stock.json?auth=${encodeURIComponent(firebaseToken)}`, {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(cambios)
+        });
+      } catch (e) {}
+    }
+  }
+  renderPedidos();
+  mostrarToast(`Estado actualizado a: ${nuevoEstado}`);
+}
+
+function abrirModalCant(key) {
+  editKey = key;
+  renderModalCant();
+  document.getElementById('modal-cant').classList.add('abierto');
+}
+
+function cerrarModalCant() {
+  editKey = null;
+  document.getElementById('modal-cant').classList.remove('abierto');
+}
+
+function renderModalCant() {
+  const p = pedidosData[editKey];
+  if (!p) return;
+  document.getElementById('mc-titulo').textContent = `✏️ ${p.cliente || 'Pedido'} (${fmt(p.total)})`;
+  const body = document.getElementById('mc-body');
+  if (!Array.isArray(p.items) || p.items.length === 0) {
+    body.innerHTML = '<p style="text-align:center;color:#5a6b8c;">Sin artículos en este pedido.</p>';
+    return;
+  }
+  body.innerHTML = p.items.map((it, idx) => `
+    <div class="ped-item-row">
+      <span><b>${it.cant}</b> × ${it.nombre} <small>(${fmt(Number(it.precioFinal) * Number(it.cant))})</small></span>
+      <span class="ped-item-ctrl">
+        <button type="button" onclick="ajustarItem('${editKey}', ${idx}, -1)">−</button>
+        <button type="button" onclick="ajustarItem('${editKey}', ${idx}, 1)">+</button>
+        <button type="button" class="del-one" onclick="ajustarItem('${editKey}', ${idx}, -${Number(it.cant)})">✕</button>
+      </span>
+    </div>`).join('');
+}
+
+async function ajustarItem(key, idx, delta) {
+  const p = pedidosData[key];
+  if (!p || !Array.isArray(p.items) || !p.items[idx]) return;
+  const it = p.items[idx];
+  const cantAct = Number(it.cant) || 0;
+  const nueva = Math.max(0, cantAct + delta);
+  const cambio = nueva - cantAct;
+  if (cambio === 0) return;
+
+  if (nueva === 0) p.items.splice(idx, 1);
+  else it.cant = nueva;
+
+  p.unidades = p.items.reduce((s, x) => s + Number(x.cant || 0), 0);
+  p.total = +p.items.reduce((s, x) => s + Number(x.precioFinal || 0) * Number(x.cant || 0), 0).toFixed(2);
+  if (p.items.length === 0) { p.estado = 'anulado'; p.cancelado = true; }
+
+  if (tieneFirebase() && firebaseToken && !key.startsWith('local_')) {
+    try {
+      await fetch(`${FIREBASE_URL}/pedidos/${encodeURIComponent(key)}.json?auth=${encodeURIComponent(firebaseToken)}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: p.items, unidades: p.unidades, total: p.total, estado: p.estado || 'pendiente', cancelado: !!p.cancelado })
+      });
+    } catch (e) {}
+  }
+
+  const base = typeof stockData[it.id] === 'number' ? stockData[it.id] : 0;
+  const nuevoStock = Math.max(0, base - cambio);
+  stockData[it.id] = nuevoStock;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(stockData));
+  if (tieneFirebase() && firebaseToken) {
+    try {
+      await fetch(`${FIREBASE_URL}/stock.json?auth=${encodeURIComponent(firebaseToken)}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [it.id]: nuevoStock })
+      });
+    } catch (e) {}
+  }
+
+  renderModalCant();
+  renderPedidos();
+  mostrarToast(cambio < 0 ? '✅ Cantidad anulada y stock devuelto' : '✅ Cantidad sumada y stock descontado');
+}
+
+cargarDatos();
+</script>
+</body>
+</html>

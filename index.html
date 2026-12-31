@@ -34,9 +34,9 @@
 
 <section class="hero">
   <div class="hero-card">
-    <h1>✨ Personalización & Impresión profesional</h1>
+    <h1>✨ Sublimación & Impresión profesional</h1>
     <p>Personalizados, productos de catálogo e impresión fotográfica desde 10×15 hasta A3. Agrega al carrito y envía tu pedido por WhatsApp.</p>
-    <button type="button" class="btn-compartir" onclick="compartirWeb()">🔗 Compartir con amigos</button>
+    <button type="button" class="btn-compartir" onclick="compartirWeb()">🔗 Compartir esta web</button>
   </div>
 </section>
 
@@ -103,6 +103,10 @@
       <div class="campo-nombre">
         <label for="nombreCliente">🙋 Tu nombre (obligatorio)</label>
         <input type="text" id="nombreCliente" placeholder="Escribe tu nombre completo" maxlength="60">
+      </div>
+      <div class="campo-nombre" style="margin-top:8px;">
+        <label for="telefonoCliente">📱 Tu teléfono / WhatsApp (obligatorio)</label>
+        <input type="tel" id="telefonoCliente" placeholder="Ej: 612 345 678" maxlength="20">
       </div>
       <div class="total"><span>Total</span><span id="total">€0.00</span></div>
       <button class="enviar-wa" onclick="enviarWhatsApp()">
