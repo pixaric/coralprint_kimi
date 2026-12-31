@@ -42,13 +42,16 @@
   .resena-stars{color:#f59e0b;font-size:.95rem;letter-spacing:1px;}
   .resena-fecha{font-size:.72rem;color:#64748b;}
   .resena-msg{font-size:.88rem;color:#334155;line-height:1.45;}
-  .resena-img{width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-top:6px;border:1px solid #e6eefb;}
-  .resena-imgs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px;margin-top:6px;}
-  .resena-imgs-grid img{width:100%;height:90px;object-fit:cover;border-radius:10px;border:1px solid #e6eefb;}
+  .resena-img{width:100%;max-height:280px;object-fit:contain;background:#f1f5f9;border-radius:12px;margin-top:6px;border:1px solid #e6eefb;cursor:zoom-in;}
+  .resena-imgs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px;margin-top:6px;}
+  .resena-imgs-grid img{width:100%;height:110px;object-fit:contain;background:#f1f5f9;border-radius:10px;border:1px solid #e6eefb;cursor:zoom-in;}
   .resena-preview-list{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;}
   .resena-prev-item{position:relative;width:64px;height:64px;}
-  .resena-prev-item img{width:100%;height:100%;object-fit:cover;border-radius:10px;border:2px solid #dfe8fa;}
+  .resena-prev-item img{width:100%;height:100%;object-fit:contain;background:#f1f5f9;border-radius:10px;border:2px solid #dfe8fa;}
   .resena-prev-item button{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border:none;border-radius:50%;background:#c0392b;color:#fff;font-size:.7rem;font-weight:800;cursor:pointer;line-height:1;}
+  .foto-zoom-overlay{position:fixed;inset:0;background:rgba(11,27,64,.88);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:700;padding:16px;cursor:zoom-out;}
+  .foto-zoom-overlay.abierto{display:flex;}
+  .foto-zoom-overlay img{max-width:95vw;max-height:90vh;object-fit:contain;border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.45);}
   .resena-respuesta{margin-top:8px;padding:10px 12px;border-left:4px solid var(--azul2);background:#eef5ff;border-radius:0 12px 12px 0;font-size:.84rem;color:#1e3a8a;}
   .resena-respuesta b{display:block;margin-bottom:2px;font-size:.8rem;}
 
@@ -114,6 +117,10 @@
 </main>
 
 <div class="toast" id="toast"></div>
+
+<div class="foto-zoom-overlay" id="foto-zoom-overlay" onclick="this.classList.remove('abierto')">
+  <img id="foto-zoom-img" src="" alt="Foto ampliada">
+</div>
 
 <script src="js/productos.js"></script>
 <script>
@@ -421,9 +428,9 @@ function renderResenas() {
     const msgEsc = String(r.mensaje || '').replace(/[<>]/g, '');
     const fotosArr = Array.isArray(r.fotos) ? r.fotos.filter(Boolean) : (r.foto ? [r.foto] : []);
     const fotosHtml = fotosArr.length === 1
-      ? `<img src="${fotosArr[0]}" class="resena-img" alt="Foto de ${nomEsc}">`
+      ? `<img src="${fotosArr[0]}" class="resena-img" alt="Foto de ${nomEsc}" onclick="ampliarFotoResena(this.src)">`
       : (fotosArr.length > 1
-          ? `<div class="resena-imgs-grid">${fotosArr.map(f => `<img src="${f}" alt="Foto de ${nomEsc}">`).join('')}</div>`
+          ? `<div class="resena-imgs-grid">${fotosArr.map(f => `<img src="${f}" alt="Foto de ${nomEsc}" onclick="ampliarFotoResena(this.src)">`).join('')}</div>`
           : '');
     const respEsc = r.respuesta ? String(r.respuesta).replace(/[<>]/g, '') : '';
     const respHtml = respEsc
@@ -441,6 +448,15 @@ function renderResenas() {
         ${respHtml}
       </div>`;
   }).join('');
+}
+
+function ampliarFotoResena(src) {
+  const ov = document.getElementById('foto-zoom-overlay');
+  const img = document.getElementById('foto-zoom-img');
+  if (ov && img) {
+    img.src = src;
+    ov.classList.add('abierto');
+  }
 }
 
 async function enviarResena() {
