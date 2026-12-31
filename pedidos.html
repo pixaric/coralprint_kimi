@@ -56,6 +56,7 @@
       <p style="font-size:.82rem;color:#5a6b8c;">Control de estados, WhatsApp directo al cliente y ajuste de cantidades</p>
     </div>
     <div class="acciones">
+      <button type="button" class="btn btn-guardar" style="background:linear-gradient(135deg,#f59e0b,#d97706);" onclick="abrirModalResenas()">⭐ Reseñas</button>
       <a href="admin.html" class="btn btn-pedidos">⚙️ Panel Stock</a>
       <a href="crm.html" class="btn btn-crm">📊 CRM y Gastos</a>
       <a href="index.html" class="btn btn-volver">🏪 Ver tienda</a>
@@ -111,6 +112,19 @@
         <button type="button" class="btn btn-volver" style="background:#eef3fd;color:var(--azul);" onclick="cerrarConfirmBorrarAnulados()">Cancelar</button>
         <button type="button" class="btn btn-danger" id="btn-confirm-del" style="background:#c0392b;color:#fff;padding:10px 18px;font-size:.88rem;" onclick="borrarAnuladosConfirmado()">🗑️ Confirmar y borrar</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL MODERAR RESEÑAS -->
+<div class="modal-overlay" id="modal-resenas" onclick="if(event.target===this)cerrarModalResenas()">
+  <div class="modal-card" style="max-width:600px;">
+    <div class="modal-head">
+      <h2>⭐ Moderación de reseñas</h2>
+      <button type="button" class="modal-close" onclick="cerrarModalResenas()">✕</button>
+    </div>
+    <div class="modal-body" id="mr-body">
+      <p style="text-align:center;color:#5a6b8c;">Cargando reseñas...</p>
     </div>
   </div>
 </div>
@@ -352,7 +366,7 @@ function renderPedidos() {
     html += `
       <div class="ped-row ${p._est}">
         <span>${checkboxAnul}<b>${fechaTxt}</b></span>
-        <span><b>${p.cliente || 'Cliente'}</b><span class="ped-sub">📱 ${p.telefono || 'Sin tel.'}</span></span>
+        <span><b>${p.cliente || 'Cliente'}</b><span class="ped-sub">📱 ${p.telefono || 'Sin tel.'}</span>${p.entrega ? `<span class="ped-sub" style="color:var(--azul);font-weight:700;">${p.entrega.includes('Envío') ? '🚚 Envío' : '🏪 Recogida'}</span>` : ''}</span>
         <span title="${itemsTxt}">${itemsTxt}</span>
         <span><b>${fmt(p.total)}</b></span>
         <span><span class="ped-badge ${p._est}">${estLabel}</span></span>
@@ -584,6 +598,78 @@ async function borrarAnuladosConfirmado() {
 
   renderPedidos();
   mostrarToast(`🗑️ ${keysABorrar.length} pedido(s) seleccionado(s) eliminado(s)`);
+}
+
+/* ---------- MODERACIÓN DE RESEÑAS ---------- */
+let todasResenas = {};
+async function abrirModalResenas() {
+  document.getElementById('modal-resenas').classList.add('abierto');
+  const body = document.getElementById('mr-body');
+  body.innerHTML = '<p style="text-align:center;color:#5a6b8c;">Cargando reseñas...</p>';
+  if (!tieneFirebase()) {
+    body.innerHTML = '<p style="text-align:center;color:#c0392b;">Firebase no configurado.</p>';
+    return;
+  }
+  try {
+    const res = await fetch(`${FIREBASE_URL}/resenas.json`);
+    todasResenas = (res.ok && (await res.json())) || {};
+  } catch (e) {
+    todasResenas = {};
+  }
+  renderModalResenas();
+}
+
+function cerrarModalResenas() {
+  document.getElementById('modal-resenas').classList.remove('abierto');
+}
+
+function renderModalResenas() {
+  const body = document.getElementById('mr-body');
+  const lista = [];
+  Object.entries(todasResenas || {}).forEach(([pid, obj]) => {
+    if (!obj || typeof obj !== 'object') return;
+    Object.entries(obj).forEach(([rid, r]) => {
+      if (r && typeof r === 'object') lista.push({ pid, rid, ...r });
+    });
+  });
+  lista.sort((a, b) => new Date(b.fecha || 0) - new Date(a.fecha || 0));
+  if (lista.length === 0) {
+    body.innerHTML = '<p style="text-align:center;color:#5a6b8c;padding:20px;">No hay reseñas publicadas todavía.</p>';
+    return;
+  }
+  body.innerHTML = lista.map(r => {
+    const pObj = (typeof productos !== 'undefined') ? productos.find(x => String(x.id) === String(r.pid)) : null;
+    const pNom = pObj ? pObj.nombre : `Producto #${r.pid}`;
+    const est = Math.min(5, Math.max(1, parseInt(r.estrellas, 10) || 5));
+    return `
+      <div class="ped-item" style="gap:4px;">
+        <div class="ped-top">
+          <span class="ped-cliente">${r.autor || 'Cliente'} <small style="color:#d97706;">${'★'.repeat(est)}</small></span>
+          <span class="ped-fecha">${pNom}</span>
+        </div>
+        <div class="ped-lista">${r.mensaje || ''}</div>
+        <div class="ped-foot">
+          <span class="ped-fecha">${r.fecha ? new Date(r.fecha).toLocaleDateString('es-ES') : ''}</span>
+          <button type="button" class="btn-cancel-ped" onclick="borrarResena('${r.pid}', '${r.rid}')">🗑️ Borrar</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+async function borrarResena(pid, rid) {
+  if (!tieneFirebase() || !firebaseToken) return;
+  try {
+    const res = await fetch(`${FIREBASE_URL}/resenas/${encodeURIComponent(pid)}/${encodeURIComponent(rid)}.json?auth=${encodeURIComponent(firebaseToken)}`, {
+      method: 'DELETE'
+    });
+    if (res.ok) {
+      if (todasResenas[pid]) delete todasResenas[pid][rid];
+      renderModalResenas();
+      mostrarToast('🗑️ Reseña eliminada');
+    } else {
+      mostrarToast('⚠️ No se pudo borrar (revisa las reglas de Firebase)');
+    }
+  } catch (e) {}
 }
 
 cargarDatos();

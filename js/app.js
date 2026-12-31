@@ -16,9 +16,15 @@ const lightbox = document.getElementById('lightbox');
 const lbCarousel = document.getElementById('lbCarousel');
 const nombreInput = document.getElementById('nombreCliente');
 const telefonoInput = document.getElementById('telefonoCliente');
+const entregaInput = document.getElementById('tipoEntrega');
 const btnTop = document.getElementById('btn-top');
 
+const CARRITO_KEY = 'coralprint_carrito';
 let carrito = [];
+try {
+  const savedCart = JSON.parse(localStorage.getItem(CARRITO_KEY));
+  if (Array.isArray(savedCart)) carrito = savedCart;
+} catch (e) {}
 let categoriaActiva = 'todos';
 let subcatsActivas = new Set();
 let tallasSeleccionadas = {};
@@ -29,6 +35,7 @@ let preciosRemotos = {};
 let nombresRemotos = {};
 let descsRemotas = {};
 let tiposRemotos = {};
+let resenasRemotas = {};
 
 /* ---------- SUBCATEGORÍAS (automáticas por nombre o campo p.tipo) ---------- */
 const SUBCATEGORIAS = [
@@ -206,12 +213,13 @@ async function cargarStockFirebase(){
 
   if (typeof FIREBASE_URL === 'undefined' || !FIREBASE_URL) return;
   try {
-    const [resStock, resPrecios, resNombres, resDescs, resTipos] = await Promise.all([
+    const [resStock, resPrecios, resNombres, resDescs, resTipos, resResenas] = await Promise.all([
       fetch(`${FIREBASE_URL}/stock.json`),
       fetch(`${FIREBASE_URL}/precios.json`),
       fetch(`${FIREBASE_URL}/nombres.json`),
       fetch(`${FIREBASE_URL}/descripciones.json`),
-      fetch(`${FIREBASE_URL}/tipos.json`)
+      fetch(`${FIREBASE_URL}/tipos.json`),
+      fetch(`${FIREBASE_URL}/resenas.json`)
     ]);
     if (resStock.ok) {
       const data = await resStock.json();
@@ -248,10 +256,25 @@ async function cargarStockFirebase(){
         localStorage.setItem('coralprint_tipos', JSON.stringify(dataT));
       }
     }
+    if (resResenas && resResenas.ok) {
+      const dataR = await resResenas.json();
+      if (dataR && typeof dataR === 'object') {
+        resenasRemotas = dataR;
+      }
+    }
   } catch (e) {
     console.warn('No se pudo cargar datos desde Firebase:', e);
   }
   renderProductos();
+}
+
+function htmlRating(id){
+  const obj = resenasRemotas[id];
+  if (!obj || typeof obj !== 'object') return '';
+  const arr = Object.values(obj).filter(r => r && typeof r === 'object');
+  if (arr.length === 0) return '';
+  const avg = (arr.reduce((s, r) => s + (Number(r.estrellas) || 5), 0) / arr.length).toFixed(1);
+  return `<div style="font-size:.76rem;font-weight:700;color:#d97706;margin:2px 0 4px;">★ ${avg} <span style="color:#64748b;font-weight:600;">(${arr.length})</span></div>`;
 }
 
 function htmlStock(p, talla){
@@ -391,6 +414,7 @@ function renderProductos(){
         </div>
         <div class="info">
           <h3>${obtenerNombre(p)}</h3>
+          ${htmlRating(p.id)}
           <p class="desc">${obtenerDesc(p)}</p>
           <div class="precios-fila">
             <div class="precios">${htmlPrecios(p)}</div>
@@ -611,6 +635,9 @@ function eliminar(key){
 }
 
 function actualizar(){
+  try {
+    localStorage.setItem(CARRITO_KEY, JSON.stringify(carrito));
+  } catch (e) {}
   const totalItems = carrito.reduce((s, i) => s + i.cant, 0);
   contadorEl.textContent = totalItems;
   contadorEl.classList.toggle('visible', totalItems > 0);
@@ -688,8 +715,7 @@ function sonar(tipo){
   } catch (e) {}
 }
 
-/* ---------- ENVÍO DEL PEDIDO POR WHATSAPP Y REGISTRO CRM ---------- */
-function registrarPedido(nombre, telefono, totalNum){
+function registrarPedido(nombre, telefono, entrega, totalNum){
   const itemsPedido = carrito.map(i => ({
     id: i.id,
     nombre: obtenerNombre(i) + (i.variante ? ` (${i.variante})` : ''),
@@ -700,6 +726,7 @@ function registrarPedido(nombre, telefono, totalNum){
     fecha: new Date().toISOString(),
     cliente: nombre,
     telefono: telefono,
+    entrega: entrega || 'Recogida en tienda',
     estado: 'pendiente',
     total: +totalNum.toFixed(2),
     unidades: itemsPedido.reduce((s, i) => s + i.cant, 0),
@@ -773,6 +800,7 @@ function enviarWhatsApp(){
   }
   nombreInput.classList.remove('error');
   if (telefonoInput) telefonoInput.classList.remove('error');
+  const entrega = entregaInput ? entregaInput.value : 'Recogida en tienda';
   const lineas = carrito.map(i => {
     const pf = precioFinal(i);
     const dto = obtenerDescuento(i);
@@ -781,10 +809,10 @@ function enviarWhatsApp(){
     return `• ${i.cant} × ${obtenerNombre(i)}${varTxt}${dtoTxt} — ${fmt(pf * i.cant)}`;
   });
   const totalNum = carrito.reduce((s, i) => s + precioFinal(i) * i.cant, 0);
-  const mensaje = `¡Hola CoralPrint! 👋\nSoy *${nombre}* (${telefono}) y quiero hacer este pedido:\n\n${lineas.join('\n')}\n\n💰 Total: ${fmt(totalNum)}\n\n¿Me confirman disponibilidad? ¡Gracias!`;
+  const mensaje = `¡Hola CoralPrint! 👋\nSoy *${nombre}* (${telefono})\n📦 Entrega: *${entrega}*\n\nQuiero hacer este pedido:\n\n${lineas.join('\n')}\n\n💰 Total: ${fmt(totalNum)}\n\n¿Me confirman disponibilidad? ¡Gracias!`;
   window.open(`https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(mensaje)}`, '_blank');
 
-  registrarPedido(nombre, telefono, totalNum);
+  registrarPedido(nombre, telefono, entrega, totalNum);
   descontarStockCarrito();
   sonar('enviar');
   carrito = [];

@@ -61,7 +61,7 @@
         <div class="eslogan">Tus ideas, en colores reales</div>
       </div>
     </a>
-    <a href="index.html" class="carrito-btn" style="text-decoration:none;">🏪 <span class="txt">Tienda</span></a>
+    <a href="index.html" class="carrito-btn" style="text-decoration:none;">🏪 <span class="txt">Tienda</span> <span class="contador" id="contador-prod">0</span></a>
   </div>
 </header>
 
@@ -233,11 +233,60 @@ function renderProducto() {
       ${tallasHtml}
       ${carasHtml}
       <div class="prod-acciones">
-        <button type="button" class="agregar" ${s <= 0 ? 'disabled' : ''} onclick="pedirPorWhatsApp()">${s <= 0 ? 'Sin stock' : '💬 Pedir este producto por WhatsApp'}</button>
+        <button type="button" class="agregar" ${s <= 0 ? 'disabled' : ''} onclick="agregarAlCarritoDesdeProducto()">${s <= 0 ? 'Sin stock' : '🛒 Agregar al carrito'}</button>
+        <button type="button" class="lb-compartir" ${s <= 0 ? 'disabled' : ''} style="background:#25d366;color:#fff;border-color:transparent;" onclick="pedirPorWhatsApp()">💬 Pedir directo por WhatsApp</button>
         <button type="button" class="lb-compartir" onclick="compartirPagina()">🔗 Compartir este producto</button>
       </div>
     </div>`;
   actualizarMediaTop();
+}
+
+function actualizarContadorCarrito() {
+  const el = document.getElementById('contador-prod');
+  if (!el) return;
+  try {
+    const c = JSON.parse(localStorage.getItem('coralprint_carrito')) || [];
+    const total = Array.isArray(c) ? c.reduce((s, i) => s + (Number(i.cant) || 0), 0) : 0;
+    el.textContent = total;
+    el.classList.toggle('visible', total > 0);
+  } catch (e) {}
+}
+
+function agregarAlCarritoDesdeProducto() {
+  if (!prod) return;
+  const s = obtenerStock();
+  if (s <= 0) { mostrarToast('❌ Sin stock disponible', true); return; }
+  let carrito = [];
+  try { carrito = JSON.parse(localStorage.getItem('coralprint_carrito')) || []; } catch (e) {}
+
+  const im = (prod.imgs && prod.imgs[slideActual]) || {};
+  const variante = (prod.variantes && im.tag) ? im.tag : '';
+  const tieneCaras = obtenerExtra2() > 0;
+  const carasTxt = tieneCaras ? (carasSel === 2 ? '2 caras' : '1 cara') : '';
+  const etiquetaExtra = [variante, tallaSel ? `Talla ${tallaSel}` : '', carasTxt].filter(Boolean).join(', ');
+  const key = `${prod.id}${prod.variantes ? `-v${slideActual}` : ''}${tallaSel ? `-t${tallaSel}` : ''}${tieneCaras ? `-c${carasSel}` : ''}`;
+
+  const item = carrito.find(i => (i.key || `${i.id}`) === key);
+  if (item) {
+    if (item.cant + 1 > s) {
+      mostrarToast(`⚠️ Solo hay ${s} unidad(es) en stock`, true);
+      return;
+    }
+    item.cant += 1;
+  } else {
+    carrito.push({
+      ...prod,
+      key,
+      talla: tallaSel,
+      caras: tieneCaras ? carasSel : 0,
+      variante: etiquetaExtra,
+      varImg: im.img || null,
+      cant: 1
+    });
+  }
+  localStorage.setItem('coralprint_carrito', JSON.stringify(carrito));
+  actualizarContadorCarrito();
+  mostrarToast('✅ Producto añadido al carrito');
 }
 
 function moverSlide(dir) {
@@ -397,6 +446,7 @@ async function enviarResena() {
 }
 
 cargarTodo();
+actualizarContadorCarrito();
 </script>
 </body>
 </html>
