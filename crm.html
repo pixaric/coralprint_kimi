@@ -241,18 +241,15 @@ async function cargarDatos() {
           localStorage.setItem(GASTOS_KEY, JSON.stringify(d));
         }
       } else if (rG && (rG.status === 401 || rG.status === 403)) {
-        if (rG.status === 401) {
-          sessionStorage.removeItem('coralprint_id_token');
-          firebaseToken = '';
-          document.getElementById('pin-overlay').style.display = 'flex';
-          const err = document.getElementById('pin-error');
-          if (err) err.textContent = 'Sesión caducada. Inicia sesión de nuevo.';
-          return;
-        } else {
-          mostrarToast('⚠️ Añade la regla "gastos" en Firebase para sincronizar entre PC y móvil');
+        mostrarToast('⚠️ Sin permiso en "gastos" de Firebase (se usan datos locales)');
+        const notaEl = document.getElementById('nota-crm');
+        if (notaEl) {
+          notaEl.innerHTML = '⚠️ <b>Atención:</b> añade la regla <code>"gastos": { ".read": "auth != null", ".write": "auth != null" }</code> en Firebase para sincronizar tus gastos.';
         }
       }
-      document.getElementById('nota-crm').innerHTML = '🟢 <b>CRM conectado a Firebase:</b> métricas, stock y gastos sincronizados en tiempo real.';
+      if (rG && rG.ok) {
+        document.getElementById('nota-crm').innerHTML = '🟢 <b>CRM conectado a Firebase:</b> métricas, stock y gastos sincronizados en tiempo real.';
+      }
     } catch (e) {
       console.warn('Error cargando Firebase en CRM:', e);
     }
