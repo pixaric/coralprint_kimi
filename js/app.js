@@ -464,6 +464,8 @@ function abrirLightbox(id){
   btn.onclick = agotado ? null : () => agregar(id, btn, 1, 'lb-' + id);
   btn.classList.remove('agregado');
   btn.innerHTML = agotado ? 'Sin stock' : '🛒 Agregar al carrito';
+  const btnComp = document.getElementById('lbCompartir');
+  if (btnComp) btnComp.onclick = () => compartirProducto(id);
   lightbox.classList.add('abierto');
   document.body.style.overflow = 'hidden';
 }
@@ -498,6 +500,34 @@ function compartirWeb(){
     try {
       document.execCommand('copy');
       mostrarToast('🔗 Enlace copiado para compartir');
+    } catch (e) {
+      mostrarToast('⚠️ No se pudo copiar el enlace', true);
+    }
+    document.body.removeChild(tmp);
+  }
+}
+
+function compartirProducto(id){
+  const p = (typeof productos !== 'undefined') ? productos.find(x => x.id === id) : null;
+  if (!p) return;
+  const baseUrl = window.location.href.split('?')[0].split('#')[0];
+  const url = `${baseUrl}?prod=${id}`;
+  const nom = obtenerNombre(p);
+  const datos = {
+    title: `${nom} — CoralPrint`,
+    text: `¡Mira este producto en CoralPrint: ${nom} (${fmt(precioFinal(p))})!`,
+    url
+  };
+  if (navigator.share) {
+    navigator.share(datos).catch(() => {});
+  } else {
+    const tmp = document.createElement('textarea');
+    tmp.value = url;
+    document.body.appendChild(tmp);
+    tmp.select();
+    try {
+      document.execCommand('copy');
+      mostrarToast('🔗 Enlace del producto copiado');
     } catch (e) {
       mostrarToast('⚠️ No se pudo copiar el enlace', true);
     }
@@ -774,3 +804,9 @@ renderProductos();
 actualizar();
 cargarRedes();
 cargarStockFirebase();
+
+// Si abren un enlace compartido (?prod=ID), abre el producto directamente
+try {
+  const prodParam = parseInt(new URLSearchParams(window.location.search).get('prod'), 10);
+  if (!isNaN(prodParam)) setTimeout(() => abrirLightbox(prodParam), 300);
+} catch (e) {}
