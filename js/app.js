@@ -800,7 +800,8 @@ function enviarWhatsApp(){
   }
   nombreInput.classList.remove('error');
   if (telefonoInput) telefonoInput.classList.remove('error');
-  const entrega = entregaInput ? entregaInput.value : 'Recogida en tienda';
+  const entrega = entregaInput ? entregaInput.value : '';
+  const entregaTxt = entrega ? `\n📦 Entrega: *${entrega}*` : '';
   const lineas = carrito.map(i => {
     const pf = precioFinal(i);
     const dto = obtenerDescuento(i);
@@ -809,7 +810,7 @@ function enviarWhatsApp(){
     return `• ${i.cant} × ${obtenerNombre(i)}${varTxt}${dtoTxt} — ${fmt(pf * i.cant)}`;
   });
   const totalNum = carrito.reduce((s, i) => s + precioFinal(i) * i.cant, 0);
-  const mensaje = `¡Hola CoralPrint! 👋\nSoy *${nombre}* (${telefono})\n📦 Entrega: *${entrega}*\n\nQuiero hacer este pedido:\n\n${lineas.join('\n')}\n\n💰 Total: ${fmt(totalNum)}\n\n¿Me confirman disponibilidad? ¡Gracias!`;
+  const mensaje = `¡Hola CoralPrint! 👋\nSoy *${nombre}* (${telefono})${entregaTxt}\n\nQuiero hacer este pedido:\n\n${lineas.join('\n')}\n\n💰 Total: ${fmt(totalNum)}\n\n¿Me confirman disponibilidad? ¡Gracias!`;
   window.open(`https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(mensaje)}`, '_blank');
 
   registrarPedido(nombre, telefono, entrega, totalNum);

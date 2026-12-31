@@ -641,19 +641,48 @@ function renderModalResenas() {
     const pObj = (typeof productos !== 'undefined') ? productos.find(x => String(x.id) === String(r.pid)) : null;
     const pNom = pObj ? pObj.nombre : `Producto #${r.pid}`;
     const est = Math.min(5, Math.max(1, parseInt(r.estrellas, 10) || 5));
+    const respVal = r.respuesta ? String(r.respuesta).replace(/"/g, '&quot;') : '';
+    const fotosCount = Array.isArray(r.fotos) ? r.fotos.length : (r.foto ? 1 : 0);
     return `
-      <div class="ped-item" style="gap:4px;">
+      <div class="ped-item" style="gap:6px;">
         <div class="ped-top">
-          <span class="ped-cliente">${r.autor || 'Cliente'} <small style="color:#d97706;">${'★'.repeat(est)}</small></span>
+          <span class="ped-cliente">${r.autor || 'Cliente'} <small style="color:#d97706;">${'★'.repeat(est)}</small>${fotosCount ? ` <small style="color:#64748b;">📷 ${fotosCount}</small>` : ''}</span>
           <span class="ped-fecha">${pNom}</span>
         </div>
         <div class="ped-lista">${r.mensaje || ''}</div>
+        <div style="display:flex;gap:6px;margin-top:4px;">
+          <input type="text" id="resp-${r.pid}-${r.rid}" value="${respVal}" placeholder="Escribe una respuesta oficial..." style="flex:1;padding:6px 10px;border:1.5px solid #dfe8fa;border-radius:8px;font-size:.82rem;">
+          <button type="button" class="btn-restore-ped" onclick="responderResena('${r.pid}', '${r.rid}')">💬 Responder</button>
+        </div>
         <div class="ped-foot">
           <span class="ped-fecha">${r.fecha ? new Date(r.fecha).toLocaleDateString('es-ES') : ''}</span>
           <button type="button" class="btn-cancel-ped" onclick="borrarResena('${r.pid}', '${r.rid}')">🗑️ Borrar</button>
         </div>
       </div>`;
   }).join('');
+}
+
+async function responderResena(pid, rid) {
+  const inp = document.getElementById(`resp-${pid}-${rid}`);
+  const respuesta = (inp?.value || '').trim();
+  if (!tieneFirebase() || !firebaseToken) return;
+  try {
+    const res = await fetch(`${FIREBASE_URL}/resenas/${encodeURIComponent(pid)}/${encodeURIComponent(rid)}.json?auth=${encodeURIComponent(firebaseToken)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ respuesta })
+    });
+    if (res.ok) {
+      if (todasResenas[pid] && todasResenas[pid][rid]) {
+        todasResenas[pid][rid].respuesta = respuesta;
+      }
+      mostrarToast(respuesta ? '💬 Respuesta publicada' : 'Respuesta eliminada');
+    } else {
+      mostrarToast('⚠️ No se pudo guardar la respuesta');
+    }
+  } catch (e) {
+    mostrarToast('⚠️ Error de conexión al responder');
+  }
 }
 
 async function borrarResena(pid, rid) {
