@@ -241,6 +241,13 @@ function copiarResumenPedido(key) {
   document.body.removeChild(tmp);
 }
 
+async function cargarDatos() {
+  try {
+    stockData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    const pedLocal = JSON.parse(localStorage.getItem(PEDIDOS_KEY)) || [];
+    if (Array.isArray(pedLocal)) pedLocal.forEach((v, i) => { pedidosData['local_' + i] = v; });
+  } catch (e) {}
+
   if (tieneFirebase() && firebaseToken) {
     const authParam = `?auth=${encodeURIComponent(firebaseToken)}`;
     try {
