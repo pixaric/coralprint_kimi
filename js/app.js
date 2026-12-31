@@ -650,8 +650,37 @@ function registrarPedido(nombre, telefono, totalNum){
     fetch(`${FIREBASE_URL}/pedidos.json`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(pedido)
+      body: JSON.stringify(pedido),
+      keepalive: true
     }).catch(e => console.warn('No se pudo registrar el pedido:', e));
+  }
+}
+
+function descontarStockCarrito(){
+  if (carrito.length === 0) return;
+  const cambios = {};
+  let guardados = {};
+  try { guardados = JSON.parse(localStorage.getItem('coralprint_stock')) || {}; } catch (e) {}
+
+  carrito.forEach(i => {
+    const usaStockTalla = i.talla && i.stockTallas && typeof i.stockTallas === 'object';
+    const k = usaStockTalla ? `${i.id}_${i.talla}` : String(i.id);
+    const actual = obtenerStock(i, i.talla);
+    const nuevo = Math.max(0, actual - i.cant);
+    stockRemoto[k] = nuevo;
+    guardados[k] = nuevo;
+    cambios[k] = nuevo;
+  });
+
+  localStorage.setItem('coralprint_stock', JSON.stringify(guardados));
+
+  if (typeof FIREBASE_URL !== 'undefined' && FIREBASE_URL && Object.keys(cambios).length > 0) {
+    fetch(`${FIREBASE_URL}/stock.json`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(cambios),
+      keepalive: true
+    }).catch(e => console.warn('No se pudo actualizar stock en Firebase:', e));
   }
 }
 
